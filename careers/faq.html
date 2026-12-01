@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>트랜드메카 FAQ</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="faq">
+
+<section style="padding-top:80px">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <h1 class="title">자주 묻는 질문</h1>
+      <p class="desc">답변은 예시이며 인사팀 확정 후 수정됩니다. <span class="todo">확인 필요</span></p>
+    </div>
+    <div class="chips" id="faqChips">
+      <button data-tab="apply" class="on">지원 문의</button>
+      <button data-tab="process">전형 문의</button>
+      <button data-tab="life">생활 문의</button>
+    </div>
+    <div class="faq" id="faqList"></div>
+    <p style="text-align:center;color:var(--text-sub);margin-top:56px;font-size:15px">원하는 답을 찾지 못했다면 <a href="mailto:admin@trendmecca.co.kr" style="color:var(--blue);font-weight:600">admin@trendmecca.co.kr</a> 로 문의해 주세요.</p>
+  </div>
+</section>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const list = document.getElementById("faqList");
+  function render(key) {
+    list.innerHTML = TM_DATA.faq[key].map(([q, a], i) => `
+      <div class="faq-item">
+        <button type="button" aria-expanded="false" aria-controls="fa${i}">${q}</button>
+        <div class="a" id="fa${i}"><div><p>${a}</p></div></div>
+      </div>`).join("");
+  }
+  list.addEventListener("click", e => {
+    const b = e.target.closest(".faq-item > button"); if (!b) return;
+    const it = b.parentElement, open = !it.classList.contains("open");
+    it.classList.toggle("open", open); b.setAttribute("aria-expanded", open);
+  });
+  render("apply");
+  setupTabs("#faqChips", render);
+</script>
+</body>
+</html>

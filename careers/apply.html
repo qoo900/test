@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>트랜드메카 지원서</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="apply">
+
+<section style="padding-top:72px">
+  <div class="wrap form-wrap">
+    <a href="recruit.html" style="font-size:14px;color:var(--text-sub)">← 채용공고로 돌아가기</a>
+    <h1 class="title" style="margin-top:16px">지원서 작성</h1>
+    <p class="desc" id="jobName"></p>
+
+    <div class="notice-box" style="margin-top:28px">
+      <b>테스트 버전 안내</b> · 이 지원서는 화면 확인용입니다. 제출 버튼을 눌러도 입력 내용은 <b>어디에도 전송·저장되지 않습니다.</b>
+      실제 접수 기능은 2차(서버 및 지원자 개인정보 보안 검토 후)에 연결됩니다.
+    </div>
+
+    <form class="form" id="applyForm" novalidate>
+      <!-- 1. 기본 정보 -->
+      <fieldset>
+        <legend>기본 정보</legend>
+        <div class="row">
+          <label for="job">채용 분야<span class="req">*</span></label>
+          <div class="field sel"><select id="job" name="job" required><option value="">선택해 주세요</option></select></div>
+        </div>
+        <div class="row photo-box">
+          <div class="photo-prev" id="photoPrev">사진</div>
+          <div style="flex:1">
+            <label for="photo">사진 <span style="color:var(--text-mute);font-weight:500">(선택)</span></label>
+            <div class="field"><input type="file" id="photo" name="photo" accept="image/*"></div>
+            <p class="hint">JPG·PNG, 3MB 이하 권장</p>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="row"><label for="name">이름<span class="req">*</span></label><div class="field"><input id="name" name="name" required autocomplete="name"></div></div>
+          <div class="row"><label for="email">이메일<span class="req">*</span></label><div class="field"><input id="email" name="email" type="email" required autocomplete="email" placeholder="example@email.com"></div></div>
+          <div class="row"><label for="phone">연락처<span class="req">*</span></label><div class="field"><input id="phone" name="phone" type="tel" required autocomplete="tel" placeholder="010-0000-0000"></div></div>
+          <div class="row"><label for="emergency">비상연락처<span class="req">*</span></label><div class="field"><input id="emergency" name="emergency" type="tel" required placeholder="010-0000-0000 (관계)"></div></div>
+        </div>
+        <div class="row"><label for="address">주소<span class="req">*</span></label><div class="field"><input id="address" name="address" required autocomplete="street-address" placeholder="시/구/동까지 입력해 주세요"></div></div>
+      </fieldset>
+
+      <!-- 2. 학력 -->
+      <fieldset>
+        <legend>학력</legend>
+        <div data-repeat="edu"></div>
+        <button type="button" class="add-btn" data-add="edu">+ 학력 추가</button>
+      </fieldset>
+
+      <!-- 3. 경력 -->
+      <fieldset>
+        <legend>경력기술사항</legend>
+        <p class="hint" style="margin:-12px 0 16px">신입이라면 비워 두셔도 됩니다.</p>
+        <div data-repeat="career"></div>
+        <button type="button" class="add-btn" data-add="career">+ 경력 추가</button>
+      </fieldset>
+
+      <!-- 4. 대외활동 -->
+      <fieldset>
+        <legend>대외활동</legend>
+        <div data-repeat="activity"></div>
+        <button type="button" class="add-btn" data-add="activity">+ 대외활동 추가</button>
+      </fieldset>
+
+      <!-- 5. 자격증 -->
+      <fieldset>
+        <legend>자격증</legend>
+        <div data-repeat="cert"></div>
+        <button type="button" class="add-btn" data-add="cert">+ 자격증 추가</button>
+      </fieldset>
+
+      <!-- 6. 자기소개서 -->
+      <fieldset>
+        <legend>자기소개서</legend>
+        <div class="row">
+          <label for="intro">지원 동기와 본인을 자유롭게 소개해 주세요<span class="req">*</span></label>
+          <textarea id="intro" name="intro" required maxlength="3000" style="min-height:240px"></textarea>
+          <p class="hint" style="text-align:right"><span id="introCount">0</span> / 3,000자</p>
+        </div>
+      </fieldset>
+
+      <!-- 7. 추가 첨부 -->
+      <fieldset>
+        <legend>추가 첨부</legend>
+        <div class="row">
+          <label for="files">이력서 · 포트폴리오 · 졸업증명서 · 자격증 사본 등</label>
+          <div class="field"><input type="file" id="files" name="files" multiple accept=".pdf,.doc,.docx,.hwp,.jpg,.jpeg,.png,.zip"></div>
+          <p class="hint">PDF·DOC·HWP·이미지·ZIP, 여러 개 선택 가능</p>
+          <ul id="fileList" style="margin-top:10px;font-size:14px;color:var(--text-sub)"></ul>
+        </div>
+      </fieldset>
+
+      <!-- 8. 동의 -->
+      <fieldset>
+        <legend>개인정보 수집·이용 동의 <span class="todo">확인 필요 · 법무/보안 검토 후 확정</span></legend>
+        <div class="agree">
+          <p>· 수집 항목: 이름, 이메일, 연락처, 주소, 비상연락처, 사진(선택), 학력, 경력, 대외활동, 자격증, 자기소개서, 첨부 서류</p>
+          <p>· 수집 목적: 채용 전형 진행 및 결과 안내</p>
+          <p>· 보유 기간: [예시] 채용 절차 종료 후 ○년 (관련 법령에 따름)</p>
+          <p>· 동의를 거부할 수 있으며, 거부 시 지원이 제한됩니다.</p>
+          <label><input type="checkbox" id="agree" required> 개인정보 수집·이용에 동의합니다. (필수)</label>
+        </div>
+      </fieldset>
+
+      <button type="submit" class="btn primary block" style="margin-top:8px">지원서 제출하기</button>
+    </form>
+  </div>
+</section>
+
+<div class="modal" id="doneModal" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+  <div class="box">
+    <h3 id="doneTitle">테스트 제출 완료</h3>
+    <p>입력 확인이 정상적으로 끝났습니다.<br>테스트 버전이라 내용은 <b>전송·저장되지 않았습니다.</b></p>
+    <button type="button" class="btn primary block" id="doneOk">확인</button>
+  </div>
+</div>
+
+<template id="tpl-edu">
+  <div class="repeat-item"><button type="button" class="rm">삭제</button>
+    <div class="grid2">
+      <div class="row"><label>학교명</label><div class="field"><input name="edu_school"></div></div>
+      <div class="row"><label>전공</label><div class="field"><input name="edu_major"></div></div>
+      <div class="row"><label>재학 기간</label><div class="field"><input name="edu_period" placeholder="2018.03 ~ 2022.02"></div></div>
+      <div class="row"><label>졸업 구분</label><div class="field sel"><select name="edu_status"><option>졸업</option><option>졸업예정</option><option>재학</option><option>휴학</option><option>중퇴</option></select></div></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-career">
+  <div class="repeat-item"><button type="button" class="rm">삭제</button>
+    <div class="grid2">
+      <div class="row"><label>회사명</label><div class="field"><input name="career_company"></div></div>
+      <div class="row"><label>부서 · 직무</label><div class="field"><input name="career_role"></div></div>
+      <div class="row"><label>근무 기간</label><div class="field"><input name="career_period" placeholder="2022.03 ~ 2025.12"></div></div>
+      <div class="row"><label>직급</label><div class="field"><input name="career_level"></div></div>
+    </div>
+    <div class="row"><label>주요 업무 및 성과</label><textarea name="career_desc" style="min-height:110px"></textarea></div>
+  </div>
+</template>
+<template id="tpl-activity">
+  <div class="repeat-item"><button type="button" class="rm">삭제</button>
+    <div class="grid2">
+      <div class="row"><label>활동명</label><div class="field"><input name="act_name"></div></div>
+      <div class="row"><label>기관 · 단체</label><div class="field"><input name="act_org"></div></div>
+      <div class="row"><label>활동 기간</label><div class="field"><input name="act_period"></div></div>
+      <div class="row"><label>역할</label><div class="field"><input name="act_role"></div></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-cert">
+  <div class="repeat-item"><button type="button" class="rm">삭제</button>
+    <div class="grid2">
+      <div class="row"><label>자격증명</label><div class="field"><input name="cert_name"></div></div>
+      <div class="row"><label>발급 기관</label><div class="field"><input name="cert_org"></div></div>
+      <div class="row"><label>취득일</label><div class="field"><input name="cert_date" placeholder="2024.05"></div></div>
+    </div>
+  </div>
+</template>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const $ = (s) => document.querySelector(s);
+  const jobSel = $("#job");
+  TM_DATA.jobs.forEach(j => jobSel.insertAdjacentHTML("beforeend", `<option value="${j.id}">${j.title} (${j.team})</option>`));
+  const pre = new URLSearchParams(location.search).get("job");
+  const syncName = () => { const j = TM_DATA.jobs.find(x => x.id === jobSel.value); $("#jobName").textContent = j ? `${j.division} · ${j.team} · ${j.title}` : "지원할 채용 분야를 선택해 주세요."; };
+  if (pre) jobSel.value = pre;
+  syncName(); jobSel.addEventListener("change", syncName);
+
+  // 반복 항목
+  const addItem = (k) => { $(`[data-repeat="${k}"]`).appendChild($("#tpl-" + k).content.cloneNode(true)); };
+  ["edu", "career", "activity", "cert"].forEach(addItem);
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-add]"); if (a) addItem(a.dataset.add);
+    const r = e.target.closest(".rm"); if (r) r.parentElement.remove();
+  });
+
+  // 사진 미리보기 · 첨부 목록 · 글자 수
+  $("#photo").addEventListener("change", (e) => {
+    const f = e.target.files[0], p = $("#photoPrev");
+    if (!f) { p.style.backgroundImage = ""; p.textContent = "사진"; return; }
+    p.style.backgroundImage = `url(${URL.createObjectURL(f)})`; p.textContent = "";
+  });
+  $("#files").addEventListener("change", (e) => {
+    $("#fileList").innerHTML = [...e.target.files].map(f => `<li>📎 ${f.name} (${(f.size / 1024 / 1024).toFixed(1)}MB)</li>`).join("");
+  });
+  $("#intro").addEventListener("input", (e) => ($("#introCount").textContent = e.target.value.length.toLocaleString()));
+
+  // 검증 (전송 없음)
+  const rules = {
+    email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || "이메일 형식을 확인해 주세요.",
+    phone: (v) => /^[0-9\-+\s()]{9,}$/.test(v) || "연락처 형식을 확인해 주세요.",
+  };
+  $("#applyForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    document.querySelectorAll(".err").forEach(x => x.classList.remove("err"));
+    document.querySelectorAll(".err-msg").forEach(x => x.remove());
+    let first = null;
+    document.querySelectorAll("#applyForm [required]").forEach((el) => {
+      const v = el.type === "checkbox" ? el.checked : el.value.trim();
+      let msg = !v ? (el.type === "checkbox" ? "동의가 필요합니다." : "필수 항목입니다.") : (rules[el.name] ? rules[el.name](v) : true);
+      if (msg === true) return;
+      el.classList.add("err");
+      (el.closest(".field") || el.closest("label") || el).insertAdjacentHTML("afterend", `<p class="err-msg">${msg}</p>`);
+      first = first || el;
+    });
+    if (first) { first.scrollIntoView({ behavior: "smooth", block: "center" }); first.focus({ preventScroll: true }); return; }
+    $("#doneModal").classList.add("open");
+  });
+  $("#doneOk").addEventListener("click", () => $("#doneModal").classList.remove("open"));
+</script>
+</body>
+</html>
