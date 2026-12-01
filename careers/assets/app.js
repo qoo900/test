@@ -21,9 +21,13 @@
       <nav class="gnb" aria-label="주 메뉴">
         ${nav.map(([h, t, k]) => `<a href="${h}" class="${k === page ? "active" : ""}">${t}</a>`).join("")}
       </nav>
-      <button class="menu-btn" type="button" aria-label="메뉴 열기"><i></i></button>
+      <button class="menu-btn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mMenu"><i></i></button>
     </div>
-  </header>`;
+  </header>
+  <nav class="m-menu" id="mMenu" aria-label="모바일 메뉴" hidden>
+    ${nav.map(([h, t, k]) => `<a href="${h}" class="${k === page ? "active" : ""}">${t}</a>`).join("")}
+    ${page !== "recruit" && page !== "apply" ? `<a class="m-cta" href="recruit.html">채용공고 보러가기</a>` : ""}
+  </nav>`;
 
   const footer = `
   <footer class="footer">
@@ -68,7 +72,19 @@
   const onScroll = () => hd.classList.toggle("scrolled", window.scrollY > 8);
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
-  hd.querySelector(".menu-btn").addEventListener("click", () => document.body.classList.toggle("menu-open"));
+  const mBtn = hd.querySelector(".menu-btn"), mMenu = document.getElementById("mMenu");
+  function setMenu(open) {
+    if (open) document.documentElement.style.setProperty("--m-top", Math.max(0, hd.getBoundingClientRect().bottom) + "px");
+    mMenu.hidden = !open;
+    document.body.classList.toggle("menu-open", open);
+    mBtn.setAttribute("aria-expanded", open);
+    mBtn.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+  }
+  mBtn.addEventListener("click", () => setMenu(mMenu.hidden));
+  mMenu.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !mMenu.hidden) setMenu(false); });
+  window.addEventListener("resize", () => { if (!mMenu.hidden) { if (window.innerWidth > 720) setMenu(false); else setMenu(true); } });
+  window.addEventListener("pageshow", () => setMenu(false));
 
   // 리빌 & 카운트업
   const io = new IntersectionObserver((ents) => {

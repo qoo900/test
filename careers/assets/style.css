@@ -398,6 +398,20 @@ section.tight { padding: 80px 0; }
 .footer .info { margin-top: 28px; line-height: 1.9; }
 .footer .info span + span::before { content: "|"; margin: 0 10px; color: #c3c8d1; }
 
+/* ---------- 모바일 메뉴 (헤더 밖 독립 패널) ---------- */
+.m-menu {
+  position: fixed; left: 0; right: 0; bottom: 0; top: var(--m-top, 56px); z-index: 60;
+  background: #fff; overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid #eceef2;
+}
+.m-menu a { display: flex; align-items: center; min-height: 56px; padding: 0 8px; font-size: 19px; font-weight: 700; color: var(--black); border-bottom: 1px solid #f0f1f4; }
+.m-menu a.active { color: var(--blue); }
+.m-menu .m-cta { margin-top: 24px; justify-content: center; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-size: 16px; }
+body.menu-open { overflow: hidden; }
+body.menu-open .float-cta { display: none; }
+@media (min-width: 721px) { .m-menu { display: none !important; } }
+
 /* ---------- 리빌 애니메이션 ---------- */
 /* 내용은 처음부터 보이고, 화면에 들어올 때 살짝 떠오르는 효과만 줍니다 */
 .reveal.in { animation: rise .7s ease both; }
@@ -426,9 +440,7 @@ section.tight { padding: 80px 0; }
   section { padding: 80px 0; }
   .wrap { padding: 0 16px; }
   .menu-btn { display: block; }
-  .gnb { position: fixed; top: var(--header-h); left: 0; right: 0; bottom: 0; background: #fff; flex-direction: column; gap: 0; padding: 16px; transform: translateY(-8px); opacity: 0; pointer-events: none; transition: .2s; }
-  .menu-open .gnb { transform: none; opacity: 1; pointer-events: auto; }
-  .gnb a { font-size: 20px; padding: 16px 8px; border-bottom: 1px solid #f0f1f4; }
+  .gnb { display: none; }
   .float-cta { right: 16px; bottom: 16px; padding: 12px 18px; font-size: 14px; }
   .stat { min-height: 160px; padding: 24px; }
   .stat .k { font-size: 16px; }
@@ -451,5 +463,7 @@ section.tight { padding: 80px 0; }
   .hero.sub { height: 320px; }
   .hero.sub .inner { padding-bottom: 40px; }
   .faq-item > button { font-size: 16.5px; }
+  .tabs { flex-wrap: wrap; gap: 4px 20px; overflow-x: visible; }
+  .tabs button { padding-top: 8px; font-size: 15px; }
   .closing .banner { aspect-ratio: 4/3; }
 }
