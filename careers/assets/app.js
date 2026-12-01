@@ -44,6 +44,7 @@
         <div class="links">
           <div><b>채용</b><a href="recruit.html">채용공고</a><a href="recruit.html#process">채용 절차</a><a href="faq.html">자주 묻는 질문</a></div>
           <div><b>패밀리 사이트</b><a href="https://trendmecca.co.kr/" target="_blank" rel="noopener">트랜드메카 · 타임메카</a></div>
+          <div><b>운영</b><a href="admin.html">관리자</a></div>
         </div>
       </div>
       <p style="margin-top:24px">© TRENDMECCA Co., Ltd. All rights reserved.</p>

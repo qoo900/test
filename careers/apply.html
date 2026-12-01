@@ -162,15 +162,22 @@
 </template>
 
 <script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
 <script src="assets/app.js"></script>
 <script>
   const $ = (s) => document.querySelector(s);
   const jobSel = $("#job");
-  TM_DATA.jobs.forEach(j => jobSel.insertAdjacentHTML("beforeend", `<option value="${j.id}">${j.title} (${j.team})</option>`));
+  let JOBS = [];
   const pre = new URLSearchParams(location.search).get("job");
-  const syncName = () => { const j = TM_DATA.jobs.find(x => x.id === jobSel.value); $("#jobName").textContent = j ? `${j.division} · ${j.team} · ${j.title}` : "지원할 채용 분야를 선택해 주세요."; };
-  if (pre) jobSel.value = pre;
-  syncName(); jobSel.addEventListener("change", syncName);
+  const syncName = () => { const j = JOBS.find(x => x.id === jobSel.value); $("#jobName").textContent = j ? `${j.division} · ${j.team} · ${j.title}` : "지원할 채용 분야를 선택해 주세요."; };
+  TMStore.watch("jobs", (list) => {
+    JOBS = list.filter(TMStore.isPublic.jobs);
+    const keep = jobSel.value || pre || "";
+    jobSel.innerHTML = '<option value="">선택해 주세요</option>' + JOBS.map(j => `<option value="${TMStore.esc(j.id)}">${TMStore.esc(j.title)} (${TMStore.esc(j.team)})</option>`).join("");
+    jobSel.value = JOBS.some(j => j.id === keep) ? keep : "";
+    syncName();
+  });
+  jobSel.addEventListener("change", syncName);
 
   // 반복 항목
   const addItem = (k) => { $(`[data-repeat="${k}"]`).appendChild($("#tpl-" + k).content.cloneNode(true)); };

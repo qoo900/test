@@ -18,7 +18,7 @@
   </div>
 </section>
 
-<section style="padding-top:64px">
+<section style="padding-top:64px" id="listView">
   <div class="wrap">
     <div class="tabs" id="newsTabs">
       <button data-tab="journal" class="on">트랜드메카 일지</button>
@@ -29,28 +29,75 @@
   </div>
 </section>
 
+<!-- 글 상세 (블로그) -->
+<article class="post" id="postView" hidden>
+  <div class="wrap post-wrap">
+    <a href="news.html" class="post-back" id="postBack">← 소식 목록</a>
+    <p class="cat" id="postCat"></p>
+    <h1 id="postTitle"></h1>
+    <p class="date" id="postDate"></p>
+    <div class="post-img" id="postImg"></div>
+    <div class="post-body" id="postBody"></div>
+  </div>
+</article>
+
 <script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
 <script src="assets/app.js"></script>
 <script>
+{
+  const { esc, nl2br, safeImg, watch, isPublic } = TMStore;
   const DESC = {
     journal: "주요 성과와 우리가 만들어 온 변화, 새로운 브랜드와 서비스를 소개합니다.",
-    news: "브랜드 계약 · 신제품 · 팝업 · 판매 채널 · 해외 사업 소식을 전합니다. (반기/연 1회 업데이트)",
+    news: "브랜드 계약 · 신제품 · 팝업 · 판매 채널 · 해외 사업 소식을 전합니다.",
   };
-  function render(key) {
-    document.getElementById("newsDesc").textContent = DESC[key];
+  const data = { journal: [], news: [] };
+  let cur = "journal";
+
+  function renderList() {
+    document.getElementById("newsDesc").textContent = DESC[cur];
     const grid = document.getElementById("newsGrid");
-    grid.innerHTML = TM_DATA[key].map(n => `
-      <article class="news-card reveal">
-        <div class="ph"><img src="${n.img}" alt="" loading="lazy"></div>
-        <p class="cat">${n.cat}${n.todo ? ' <span class="todo">확인 필요</span>' : ""}</p>
-        <h3>${n.title}</h3>
-        <p>${n.desc}</p>
-        <p class="date">${n.date}</p>
-      </article>`).join("");
-    observeReveal(grid);
+    const list = data[cur].filter(isPublic[cur]);
+    grid.innerHTML = list.length ? list.map(n => {
+      const img = safeImg(n.img);
+      return `<a class="news-card reveal in" href="#post-${esc(n.id)}">
+        <div class="ph">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ""}</div>
+        <p class="cat">${esc(n.cat)}${n.todo ? ' <span class="todo">확인 필요</span>' : ""}</p>
+        <h3>${esc(n.title)}</h3>
+        <p>${esc(n.desc)}</p>
+        <p class="date">${esc(n.date)}</p>
+      </a>`;
+    }).join("") : `<p class="empty" style="grid-column:1/-1">아직 등록된 글이 없어요.</p>`;
   }
-  render("journal");
-  setupTabs("#newsTabs", render);
+
+  function route() {
+    const m = location.hash.match(/^#post-([\w-]+)$/);
+    const post = m && [...data.journal, ...data.news].find(x => x.id === m[1] && (isPublic.journal(x)));
+    document.getElementById("listView").hidden = !!post;
+    document.getElementById("postView").hidden = !post;
+    if (!post) return;
+    const isNews = data.news.includes(post);
+    if (isNews !== (cur === "news")) {
+      cur = isNews ? "news" : "journal";
+      document.querySelectorAll("#newsTabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === cur));
+      renderList();
+    }
+    document.getElementById("postCat").textContent = (isNews ? "새소식 · " : "트랜드메카 일지 · ") + (post.cat || "");
+    document.getElementById("postTitle").textContent = post.title || "";
+    document.getElementById("postDate").textContent = post.date || "";
+    const img = safeImg(post.img);
+    document.getElementById("postImg").innerHTML = img ? `<img src="${esc(img)}" alt="">` : "";
+    document.getElementById("postBody").innerHTML = (post.body || post.desc || "").split(/\n{2,}/).map(p => `<p>${nl2br(p)}</p>`).join("");
+    document.title = (post.title || "소식") + " | 트랜드메카";
+    window.scrollTo(0, 0);
+  }
+
+  watch("journal", (l) => { data.journal = l; renderList(); route(); });
+  watch("news", (l) => { data.news = l; renderList(); route(); });
+  setupTabs("#newsTabs", (k) => { cur = k; renderList(); });
+  window.addEventListener("hashchange", route);
+  document.getElementById("postBack").addEventListener("click", (e) => { e.preventDefault(); history.pushState(null, "", location.pathname); route(); document.title = "트랜드메카 소식"; });
+}
 </script>
 </body>
 </html>

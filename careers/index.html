@@ -207,10 +207,16 @@
 </section>
 
 <script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  document.getElementById("homeNews").innerHTML = TM_DATA.journal.slice(0, 3)
-    .map(n => `<li><a href="news.html"><b>${n.title}</b><span>${n.date} · ${n.cat}</span></a></li>`).join("");
+{
+  const { esc, watch, isPublic } = TMStore;
+  watch("journal", (list) => {
+    document.getElementById("homeNews").innerHTML = list.filter(isPublic.journal).slice(0, 3)
+      .map(n => `<li><a href="news.html#post-${esc(n.id)}"><b>${esc(n.title)}</b><span>${esc(n.date)} · ${esc(n.cat)}</span></a></li>`).join("");
+  });
+}
 </script>
 </body>
 </html>

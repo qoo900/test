@@ -21,28 +21,92 @@
       <button data-tab="life">생활 문의</button>
     </div>
     <div class="faq" id="faqList"></div>
-    <p style="text-align:center;color:var(--text-sub);margin-top:56px;font-size:15px">원하는 답을 찾지 못했다면 <a href="mailto:admin@trendmecca.co.kr" style="color:var(--blue);font-weight:600">admin@trendmecca.co.kr</a> 로 문의해 주세요.</p>
+  </div>
+</section>
+
+<!-- 문의하기 -->
+<section class="bg-gray" id="ask">
+  <div class="wrap form-wrap" style="margin:0 auto">
+    <div class="sec-head reveal" style="margin-bottom:28px">
+      <h2 class="title" style="font-size:clamp(24px,3vw,32px)">찾는 답이 없나요?</h2>
+      <p class="desc">질문을 남겨 주시면 인사팀이 확인합니다. 자주 들어오는 질문은 FAQ에 추가됩니다.</p>
+    </div>
+    <form class="form ask-form" id="askForm" novalidate>
+      <div class="grid2">
+        <div class="row">
+          <label for="askCat">문의 유형</label>
+          <div class="field sel"><select id="askCat"><option value="apply">지원 문의</option><option value="process">전형 문의</option><option value="life">생활 문의</option></select></div>
+        </div>
+        <div class="row">
+          <label for="askEmail">답변 받을 이메일 <span style="color:var(--text-mute);font-weight:500">(선택)</span></label>
+          <div class="field"><input id="askEmail" type="email" autocomplete="email" placeholder="example@email.com"></div>
+        </div>
+      </div>
+      <div class="row">
+        <label for="askQ">질문<span class="req">*</span></label>
+        <textarea id="askQ" maxlength="1000" placeholder="궁금한 점을 적어 주세요"></textarea>
+      </div>
+      <p class="hint" id="askNote" style="margin-bottom:14px">이메일은 답변 안내에만 쓰이며, 관리자만 볼 수 있습니다.</p>
+      <button type="submit" class="btn primary" id="askBtn">질문 보내기</button>
+      <p id="askMsg" role="status" style="margin-top:14px;font-weight:600"></p>
+    </form>
+    <p style="color:var(--text-sub);margin-top:32px;font-size:15px">메일 문의: admin@trendmecca.co.kr</p>
   </div>
 </section>
 
 <script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
 <script src="assets/app.js"></script>
 <script>
+{
+  const { esc, nl2br, watch, isPublic, getDb, getUser, newId } = TMStore;
   const list = document.getElementById("faqList");
-  function render(key) {
-    list.innerHTML = TM_DATA.faq[key].map(([q, a], i) => `
+  let all = [], cur = "apply";
+  function render() {
+    const items = all.filter(x => x.cat === cur && isPublic.faq(x));
+    list.innerHTML = items.length ? items.map((x, i) => `
       <div class="faq-item">
-        <button type="button" aria-expanded="false" aria-controls="fa${i}">${q}</button>
-        <div class="a" id="fa${i}"><div><p>${a}</p></div></div>
-      </div>`).join("");
+        <button type="button" aria-expanded="false" aria-controls="fa${i}">${esc(x.q)}</button>
+        <div class="a" id="fa${i}"><div><p>${nl2br(x.a)}</p></div></div>
+      </div>`).join("") : `<p class="empty">등록된 질문이 없어요.</p>`;
   }
   list.addEventListener("click", e => {
     const b = e.target.closest(".faq-item > button"); if (!b) return;
     const it = b.parentElement, open = !it.classList.contains("open");
     it.classList.toggle("open", open); b.setAttribute("aria-expanded", open);
   });
-  render("apply");
-  setupTabs("#faqChips", render);
+  watch("faq", (l) => { all = l; render(); });
+  setupTabs("#faqChips", (k) => { cur = k; render(); });
+
+  // 문의 접수: inquiries/<내 id> 문서에 내 질문을 쌓습니다 (관리자만 전체 열람)
+  const form = document.getElementById("askForm"), msg = document.getElementById("askMsg"), btn = document.getElementById("askBtn");
+  let ready = null;
+  Promise.all([getDb(), getUser()]).then(async ([db, user]) => {
+    const uid = user ? await user.id() : null;
+    if (db && uid) ready = { db, uid };
+    else document.getElementById("askNote").textContent = "질문 접수는 claude.ai 미리보기에서 로그인한 상태일 때 동작합니다. 지금은 메일로 문의해 주세요.";
+  });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = document.getElementById("askQ").value.trim(), email = document.getElementById("askEmail").value.trim();
+    msg.style.color = "#E5484D";
+    if (!q) { msg.textContent = "질문을 입력해 주세요."; return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = "이메일 형식을 확인해 주세요."; return; }
+    if (!ready) { msg.textContent = "지금은 접수할 수 없어요. admin@trendmecca.co.kr 로 보내 주세요."; return; }
+    btn.disabled = true; btn.textContent = "보내는 중…";
+    try {
+      const ref = ready.db.doc("inquiries/" + ready.uid);
+      const snap = await ref.get();
+      const items = snap.exists && Array.isArray(snap.data().items) ? snap.data().items.slice() : [];
+      items.push({ id: newId("q"), cat: document.getElementById("askCat").value, q, email, createdAt: new Date().toISOString(), status: "new" });
+      await ref.set({ items: items.slice(-50), updatedAt: new Date().toISOString() });
+      form.reset();
+      msg.style.color = "var(--blue)"; msg.textContent = "질문이 접수되었습니다. 확인 후 안내드릴게요.";
+    } catch (err) {
+      msg.textContent = err && err.code === "invalid_argument" ? "이 계정은 질문을 남길 권한이 없어요. 메일로 문의해 주세요." : "접수 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.";
+    } finally { btn.disabled = false; btn.textContent = "질문 보내기"; }
+  });
+}
 </script>
 </body>
 </html>

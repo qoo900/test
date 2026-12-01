@@ -52,33 +52,44 @@
 <div class="drawer-dim" id="dim"></div>
 
 <script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  const jobs = TM_DATA.jobs;
+{
+  const { esc, arr, watch, isPublic } = TMStore;
+  let jobs = [];
   const $ = (s) => document.querySelector(s);
-  [...new Set(jobs.map(j => j.division))].forEach(d => $("#fDiv").insertAdjacentHTML("beforeend", `<option>${d}</option>`));
   const typeBadge = (t) => ({ 신입: "entry", 경력: "career", 상시: "always" }[t] || "career");
+  const dday = (d) => {
+    if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return "";
+    const diff = Math.ceil((new Date(d + "T23:59:59") - new Date()) / 864e5);
+    return diff >= 0 ? `D-${diff}` : "마감";
+  };
 
+  function fillDivisions() {
+    const sel = $("#fDiv"), keep = sel.value;
+    sel.innerHTML = '<option value="">전체 사업부</option>' + [...new Set(jobs.map(j => j.division).filter(Boolean))].map(d => `<option>${esc(d)}</option>`).join("");
+    sel.value = keep;
+  }
   function render() {
     const q = $("#q").value.trim().toLowerCase(), d = $("#fDiv").value, t = $("#fType").value;
-    const list = jobs.filter(j => (!q || (j.title + j.team).toLowerCase().includes(q)) && (!d || j.division === d) && (!t || j.type === t));
+    const list = jobs.filter(j => (!q || ((j.title || "") + (j.team || "")).toLowerCase().includes(q)) && (!d || j.division === d) && (!t || j.type === t));
     $("#jobList").innerHTML = list.length ? list.map(j => `
-      <li><button type="button" data-id="${j.id}">
-        <span class="t">${j.title}${j.isNew ? '<span class="badge new">NEW</span>' : ""}<span class="badge ${typeBadge(j.type)}">${j.type}</span></span>
-        <span class="meta">${j.division} · ${j.team} · ${j.place}</span>
+      <li><button type="button" data-id="${esc(j.id)}">
+        <span class="t">${esc(j.title)}${j.isNew ? '<span class="badge new">NEW</span>' : ""}<span class="badge ${typeBadge(j.type)}">${esc(j.type)}</span>${dday(j.deadline) ? `<span class="badge always">${dday(j.deadline)}</span>` : ""}</span>
+        <span class="meta">${esc(j.division)} · ${esc(j.team)} · ${esc(j.place)}</span>
       </button></li>`).join("") : `<li class="empty">조건에 맞는 공고가 없어요.</li>`;
   }
   ["input", "change"].forEach(ev => ["#q", "#fDiv", "#fType"].forEach(s => $(s).addEventListener(ev, render)));
-  render();
 
-  const ul = (a) => a && a.length ? `<ul>${a.map(x => `<li>${x}</li>`).join("")}</ul>` : "<p style='color:var(--text-mute)'>-</p>";
+  const ul = (a) => { a = arr(a); return a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p style='color:var(--text-mute)'>-</p>"; };
   function open(id) {
     const j = jobs.find(x => x.id === id); if (!j) return;
     $("#dBody").innerHTML = `
-      <p class="label" style="margin:0 0 6px">${j.division} · ${j.team}${j.todo ? ' <span class="todo">예시 공고</span>' : ""}</p>
-      <h2>${j.title}</h2>
-      <p class="meta">${j.type} · ${j.place}</p>
-      <p style="margin-top:24px;font-size:16px">${j.intro}</p>
+      <p class="label" style="margin:0 0 6px">${esc(j.division)} · ${esc(j.team)}${j.todo ? ' <span class="todo">예시 공고</span>' : ""}</p>
+      <h2>${esc(j.title)}</h2>
+      <p class="meta">${esc(j.type)} · ${esc(j.place)}${j.deadline ? ` · 마감 ${esc(j.deadline)} (${dday(j.deadline)})` : " · 채용 시 마감"}</p>
+      <p style="margin-top:24px;font-size:16px">${esc(j.intro)}</p>
       <h4>담당 업무</h4>${ul(j.tasks)}
       <h4>자격 요건</h4>${ul(j.quals)}
       <h4>우대 사항</h4>${ul(j.prefs)}
@@ -96,7 +107,15 @@
   $("#jobList").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) open(b.dataset.id); });
   $("#dClose").addEventListener("click", close); $("#dim").addEventListener("click", close);
   document.addEventListener("keydown", e => e.key === "Escape" && close());
-  if (location.hash && location.hash !== "#process") open(location.hash.slice(1));
+
+  let first = true;
+  watch("jobs", (list) => {
+    jobs = list.filter(isPublic.jobs);
+    fillDivisions(); render();
+    if (first && location.hash && location.hash !== "#process") open(location.hash.slice(1));
+    first = false;
+  });
+}
 </script>
 </body>
 </html>

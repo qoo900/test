@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채용 사이트 관리자</title>
+<meta name="robots" content="noindex">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body class="admin">
+
+<header class="a-top">
+  <a href="admin.html" class="logo"><img src="assets/img/logo.png" alt="TRENDMECCA" width="757" height="78"><span>채용 관리자</span></a>
+  <div class="a-top-r">
+    <span class="a-conn" id="conn">연결 확인 중…</span>
+    <a href="index.html" class="a-link" target="_self">사이트 보기 ↗</a>
+  </div>
+</header>
+
+<div class="a-shell">
+  <nav class="a-side" id="side" aria-label="관리 메뉴">
+    <button data-k="jobs" class="on">채용공고 <em id="c-jobs"></em></button>
+    <button data-k="journal">트랜드메카 일지 <em id="c-journal"></em></button>
+    <button data-k="news">새소식 (블로그) <em id="c-news"></em></button>
+    <button data-k="faq">FAQ <em id="c-faq"></em></button>
+    <button data-k="inquiries">문의함 <em id="c-inquiries"></em></button>
+    <button data-k="apps">지원서</button>
+  </nav>
+
+  <main class="a-main">
+    <div id="gate" class="a-gate" hidden></div>
+
+    <div id="panel">
+      <div class="a-head">
+        <div>
+          <h1 id="pTitle">채용공고</h1>
+          <p id="pDesc" class="a-desc"></p>
+        </div>
+        <button class="btn primary" id="addBtn" type="button">+ 새로 만들기</button>
+      </div>
+      <div class="a-tools" id="tools">
+        <div class="field search"><input id="q" type="search" placeholder="검색" aria-label="검색"></div>
+        <div class="field sel"><select id="fStatus" aria-label="상태"></select></div>
+      </div>
+      <div class="a-list" id="list"></div>
+    </div>
+  </main>
+</div>
+
+<!-- 편집 드로어 -->
+<aside class="drawer" id="ed" aria-hidden="true" role="dialog" aria-labelledby="edTitle">
+  <div class="drawer-head"><b id="edTitle">편집</b><button type="button" id="edClose" aria-label="닫기">×</button></div>
+  <form class="drawer-body form" id="edForm" novalidate></form>
+  <div class="drawer-foot a-foot">
+    <span id="edMsg" role="status"></span>
+    <button type="button" class="btn ghost" id="edCancel">취소</button>
+    <button type="submit" form="edForm" class="btn primary" id="edSave">저장</button>
+  </div>
+</aside>
+<div class="drawer-dim" id="edDim"></div>
+
+<!-- 확인 모달 -->
+<div class="modal" id="cf" role="dialog" aria-modal="true" aria-labelledby="cfT">
+  <div class="box"><h3 id="cfT">삭제할까요?</h3><p id="cfP">삭제하면 되돌릴 수 없습니다.</p>
+    <div class="a-mbtns"><button class="btn ghost" id="cfNo" type="button">취소</button><button class="btn primary a-danger" id="cfYes" type="button">삭제</button></div>
+  </div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
+<script>
+{
+  const { esc, safeImg, arr, defaults, sortItems, getDb, getUser, newId, isPublic } = TMStore;
+  const $ = (s) => document.querySelector(s);
+  const DIVS = ["브랜드 사업부", "커머스 사업부", "영업 지원부", "경영 지원부", "전사"];
+  const IMGS = ["hero-sky", "building", "team-meeting", "office-team", "office-hall", "commerce-studio", "logistics", "handshake", "teamwork", "channels", "tttm-models", "brand-tttm", "brand-wolf", "brand-minikyomo", "brand-indosole", "brand-sunjellies"].map(n => `assets/img/${n}.jpg`);
+  const FAQCAT = [["apply", "지원 문의"], ["process", "전형 문의"], ["life", "생활 문의"]];
+  const PUB = [["true", "공개"], ["false", "비공개"]];
+
+  /* 메뉴별 입력 항목 */
+  const S = {
+    jobs: {
+      title: "채용공고", desc: "게시중인 공고만 채용공고 페이지에 보입니다.", prefix: "job",
+      status: [["", "전체 상태"], ["open", "게시중"], ["draft", "임시저장"], ["closed", "마감"]],
+      st: (x) => x.status || "open", stLabel: { open: "게시중", draft: "임시저장", closed: "마감" },
+      line: (x) => [x.division, x.team, x.type, x.place, x.deadline ? "마감 " + x.deadline : "채용 시 마감"].filter(Boolean).join(" · "),
+      f: [
+        { k: "title", l: "공고명", req: 1 },
+        { k: "division", l: "사업부", t: "select", o: DIVS.map(d => [d, d]), half: 1 },
+        { k: "team", l: "팀", half: 1 },
+        { k: "type", l: "채용 형태", t: "select", o: ["신입", "경력", "신입/경력", "인턴", "상시"].map(d => [d, d]), half: 1 },
+        { k: "place", l: "근무지", half: 1, ph: "본사(언주역)" },
+        { k: "deadline", l: "마감일", t: "date", half: 1, hint: "비워 두면 '채용 시 마감'" },
+        { k: "status", l: "상태", t: "select", o: [["open", "게시중"], ["draft", "임시저장"], ["closed", "마감"]], half: 1 },
+        { k: "isNew", l: "NEW 표시", t: "check" },
+        { k: "intro", l: "공고 소개", t: "textarea" },
+        { k: "tasks", l: "담당 업무", t: "lines" },
+        { k: "quals", l: "자격 요건", t: "lines" },
+        { k: "prefs", l: "우대 사항", t: "lines" },
+      ],
+    },
+    journal: {
+      title: "트랜드메카 일지", desc: "주요 성과와 변화를 소개하는 글입니다. 자주 바꿀 필요는 없어요.", prefix: "j",
+      status: [["", "전체"], ["pub", "공개"], ["hide", "비공개"]],
+      st: (x) => (x.published === false ? "hide" : "pub"), stLabel: { pub: "공개", hide: "비공개" },
+      line: (x) => [x.date, x.cat].filter(Boolean).join(" · "),
+      f: [
+        { k: "title", l: "제목", req: 1 },
+        { k: "date", l: "날짜 / 시기", half: 1, ph: "2026 또는 2026-06" },
+        { k: "cat", l: "분류", half: 1, ph: "브랜드, 성과, 글로벌 …" },
+        { k: "desc", l: "요약", t: "textarea", rows: 3 },
+        { k: "body", l: "본문", t: "textarea", rows: 10, hint: "빈 줄로 문단을 나눕니다. 비우면 요약이 본문으로 보입니다." },
+        { k: "img", l: "대표 이미지", t: "image" },
+        { k: "published", l: "공개 여부", t: "select", o: PUB, bool: 1 },
+      ],
+    },
+    news: {
+      title: "새소식 (블로그)", desc: "브랜드 계약 · 신제품 · 팝업 · 판매 채널 · 해외 사업 소식. 날짜가 최신인 글이 위에 보입니다.", prefix: "n",
+      status: [["", "전체"], ["pub", "공개"], ["hide", "비공개"]],
+      st: (x) => (x.published === false ? "hide" : "pub"), stLabel: { pub: "공개", hide: "비공개" },
+      line: (x) => [x.date, x.cat].filter(Boolean).join(" · "),
+      f: [
+        { k: "title", l: "제목", req: 1 },
+        { k: "date", l: "게시일", t: "date", half: 1 },
+        { k: "cat", l: "분류", t: "select", o: ["브랜드 계약", "신제품", "팝업", "판매 채널", "해외 사업", "기타"].map(d => [d, d]), half: 1 },
+        { k: "desc", l: "요약 (목록에 보이는 글)", t: "textarea", rows: 3 },
+        { k: "body", l: "본문", t: "textarea", rows: 14, hint: "빈 줄로 문단을 나눕니다." },
+        { k: "img", l: "대표 이미지", t: "image" },
+        { k: "published", l: "공개 여부", t: "select", o: PUB, bool: 1 },
+      ],
+    },
+    faq: {
+      title: "FAQ", desc: "유형별로 FAQ 페이지에 보입니다. 문의함의 질문을 FAQ로 옮길 수도 있어요.", prefix: "f",
+      status: [["", "전체 유형"], ["apply", "지원 문의"], ["process", "전형 문의"], ["life", "생활 문의"]],
+      st: (x) => x.cat, stLabel: Object.fromEntries(FAQCAT),
+      line: (x) => (x.published === false ? "비공개 · " : "") + String(x.a || "").slice(0, 60),
+      f: [
+        { k: "cat", l: "유형", t: "select", o: FAQCAT, half: 1 },
+        { k: "published", l: "공개 여부", t: "select", o: PUB, bool: 1, half: 1 },
+        { k: "q", l: "질문", req: 1 },
+        { k: "a", l: "답변", t: "textarea", rows: 6, req: 1 },
+      ],
+    },
+  };
+
+  const state = { k: "jobs", data: { jobs: [], journal: [], news: [], faq: [] }, inq: [], db: null, assets: null, editing: null, seeded: false };
+
+  /* ---------- 시작: 연결 · 권한 확인 ---------- */
+  const gate = (html) => { $("#gate").innerHTML = html; $("#gate").hidden = false; $("#panel").hidden = true; };
+  async function boot() {
+    const [db, user] = await Promise.all([getDb(), getUser()]);
+    if (!db) {
+      $("#conn").textContent = "저장소 미연결";
+      gate(`<h2>저장소에 연결되지 않았어요</h2><p>관리자 페이지는 claude.ai 미리보기 링크에서 로그인한 상태로 열어야 저장이 됩니다.</p><p class="a-desc">지금 보이는 사이트 내용은 기본(예시) 데이터입니다.</p>`);
+      return;
+    }
+    const canEdit = user ? await user.canEdit() : false;
+    if (!canEdit) {
+      $("#conn").textContent = "보기 전용";
+      gate(`<h2>편집 권한이 필요해요</h2><p>이 페이지의 공유 설정에서 <b>Editor(편집자)</b> 이상 권한을 받은 사람만 관리할 수 있습니다.</p><p class="a-desc">권한은 페이지 소유자가 Share(공유) 메뉴에서 줄 수 있습니다.</p>`);
+      return;
+    }
+    state.db = db;
+    claude.use("assets").then(a => { state.assets = a; }).catch(() => {});
+    $("#conn").textContent = "연결됨 · 저장 시 바로 반영";
+    $("#conn").classList.add("ok");
+    const timer = setTimeout(() => { $("#conn").textContent = "저장소 응답 지연 · 잠시 후 다시 열어 주세요"; $("#conn").classList.remove("ok"); }, 10000);
+
+    db.doc("meta/site").onSnapshot((m) => {
+      clearTimeout(timer);
+      state.seeded = m.exists;
+      if (!m.exists) gate(`<h2>처음 사용하시나요?</h2><p>현재 사이트에 보이는 기본(예시) 내용을 저장소로 옮긴 뒤 관리할 수 있습니다.</p><button class="btn primary" id="seedBtn" type="button">기본 내용 불러오기</button><p id="seedMsg" class="a-desc"></p>`);
+      else { $("#gate").hidden = true; $("#panel").hidden = false; }
+    }, () => clearTimeout(timer));
+
+    for (const k of Object.keys(S)) {
+      db.collection(k).onSnapshot((snap) => {
+        state.data[k] = sortItems(k, snap.docs.map(d => ({ ...d.data(), id: d.id })));
+        counts(); if (state.k === k) render();
+      }, (e) => console.warn(k, e && e.code));
+    }
+    db.collection("inquiries").onSnapshot((snap) => {
+      state.inq = snap.docs.flatMap(d => (Array.isArray(d.data().items) ? d.data().items : []).map(it => ({ ...it, uid: d.id })))
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      counts(); if (state.k === "inquiries") render();
+    }, (e) => console.warn("inquiries", e && e.code));
+  }
+
+  document.addEventListener("click", async (e) => {
+    if (e.target.id !== "seedBtn") return;
+    e.target.disabled = true; $("#seedMsg").textContent = "불러오는 중…";
+    try {
+      const d = defaults();
+      for (const k of Object.keys(S)) for (const x of d[k]) { const { id, ...body } = x; await state.db.doc(`${k}/${id}`).set({ ...body, updatedAt: new Date().toISOString() }); }
+      await state.db.doc("meta/site").set({ seededAt: new Date().toISOString() });
+    } catch (err) { $("#seedMsg").textContent = "불러오지 못했어요: " + (err && err.code); e.target.disabled = false; }
+  });
+
+  function counts() {
+    for (const k of Object.keys(S)) $("#c-" + k).textContent = state.data[k].length || "";
+    const n = state.inq.filter(x => x.status !== "done").length;
+    $("#c-inquiries").textContent = n || ""; $("#c-inquiries").classList.toggle("hot", n > 0);
+  }
+
+  /* ---------- 목록 ---------- */
+  function setTab(k) {
+    state.k = k;
+    document.querySelectorAll("#side button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+    $("#q").value = "";
+    const sc = S[k];
+    $("#pTitle").textContent = sc ? sc.title : k === "inquiries" ? "문의함" : "지원서";
+    $("#pDesc").textContent = sc ? sc.desc : k === "inquiries" ? "FAQ 페이지에서 들어온 질문입니다. 관리자만 볼 수 있어요." : "";
+    $("#addBtn").hidden = !sc;
+    $("#tools").hidden = k === "apps";
+    $("#fStatus").innerHTML = (sc ? sc.status : [["", "전체"], ["new", "새 문의"], ["done", "처리 완료"]]).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+    render();
+  }
+  $("#side").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (b) setTab(b.dataset.k); });
+  $("#q").addEventListener("input", render); $("#fStatus").addEventListener("change", render);
+
+  function render() {
+    const k = state.k, q = $("#q").value.trim().toLowerCase(), fs = $("#fStatus").value;
+    if (k === "apps") {
+      $("#list").innerHTML = `<div class="a-empty"><h3>지원서 관리는 2차에서 연결됩니다</h3><p>지원자 개인정보(연락처·주소·학력·첨부 서류)는 사내 서버 또는 Cloudflare 환경과 보안 검토가 끝난 뒤 저장합니다.<br>지금 지원서 페이지는 입력 확인만 하고 내용을 저장하지 않습니다.</p></div>`;
+      return;
+    }
+    if (k === "inquiries") return renderInq(q, fs);
+    const sc = S[k];
+    const items = state.data[k].filter(x => (!fs || sc.st(x) === fs) && (!q || JSON.stringify([x.title, x.q, x.a, x.team, x.cat, x.desc]).toLowerCase().includes(q)));
+    if (!items.length) { $("#list").innerHTML = `<div class="a-empty"><p>${state.data[k].length ? "조건에 맞는 항목이 없어요." : "아직 항목이 없어요. ‘새로 만들기’로 추가해 보세요."}</p></div>`; return; }
+    const canMove = k !== "news" && !q && !fs;
+    $("#list").innerHTML = items.map((x, i) => {
+      const st = sc.st(x), img = safeImg(x.img);
+      return `<div class="a-row" data-id="${esc(x.id)}">
+        ${k === "journal" || k === "news" ? `<div class="a-thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ""}</div>` : ""}
+        <div class="a-main-col">
+          <p class="a-t"><span class="a-chip s-${esc(st)}">${esc(sc.stLabel[st] || st)}</span>${esc(x.title || x.q)}</p>
+          <p class="a-m">${esc(sc.line(x))}</p>
+        </div>
+        <div class="a-acts">
+          ${canMove ? `<button type="button" data-act="up" ${i === 0 ? "disabled" : ""} aria-label="위로">↑</button><button type="button" data-act="down" ${i === items.length - 1 ? "disabled" : ""} aria-label="아래로">↓</button>` : ""}
+          <button type="button" data-act="edit">수정</button>
+          <button type="button" data-act="del" class="a-del">삭제</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  const CATL = Object.fromEntries(FAQCAT);
+  function renderInq(q, fs) {
+    const items = state.inq.filter(x => (!fs || (x.status === "done" ? "done" : "new") === fs) && (!q || String(x.q).toLowerCase().includes(q)));
+    if (!items.length) { $("#list").innerHTML = `<div class="a-empty"><p>${state.inq.length ? "조건에 맞는 문의가 없어요." : "아직 들어온 문의가 없어요."}</p></div>`; return; }
+    $("#list").innerHTML = items.map(x => `
+      <div class="a-row a-inq" data-uid="${esc(x.uid)}" data-qid="${esc(x.id)}">
+        <div class="a-main-col">
+          <p class="a-t"><span class="a-chip ${x.status === "done" ? "s-closed" : "s-new"}">${x.status === "done" ? "처리 완료" : "새 문의"}</span>${esc(CATL[x.cat] || "문의")}</p>
+          <p class="a-q">${esc(x.q)}</p>
+          <p class="a-m">${esc(String(x.createdAt || "").slice(0, 16).replace("T", " "))}${x.email ? " · " + esc(x.email) : " · 이메일 없음"}</p>
+          ${x.memo ? `<p class="a-memo">메모: ${esc(x.memo)}</p>` : ""}
+        </div>
+        <div class="a-acts">
+          <button type="button" data-act="tofaq">FAQ로 등록</button>
+          <button type="button" data-act="memo">메모</button>
+          <button type="button" data-act="done">${x.status === "done" ? "새 문의로" : "처리 완료"}</button>
+          <button type="button" data-act="idel" class="a-del">삭제</button>
+        </div>
+      </div>`).join("");
+  }
+
+  /* ---------- 목록 동작 ---------- */
+  $("#list").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-act]"); if (!b) return;
+    const act = b.dataset.act, row = b.closest(".a-row");
+    if (row.dataset.uid) return inqAct(act, row.dataset.uid, row.dataset.qid, b);
+    const k = state.k, id = row.dataset.id, list = state.data[k], x = list.find(i => i.id === id);
+    if (act === "edit") openEd(k, x);
+    if (act === "del") confirmBox(`‘${x.title || x.q}’을(를) 삭제할까요?`, async () => { await state.db.doc(`${k}/${id}`).delete(); });
+    if (act === "up" || act === "down") {
+      const i = list.indexOf(x), j = act === "up" ? i - 1 : i + 1, y = list[j]; if (!y) return;
+      b.disabled = true;
+      const ox = x.order ?? i * 10, oy = y.order ?? j * 10;
+      await state.db.doc(`${k}/${x.id}`).update({ order: oy === ox ? oy + (act === "up" ? -1 : 1) : oy });
+      await state.db.doc(`${k}/${y.id}`).update({ order: ox });
+    }
+  });
+
+  async function inqAct(act, uid, qid, btn) {
+    const ref = state.db.doc("inquiries/" + uid);
+    const change = async (fn) => {
+      btn.disabled = true;
+      try { const s = await ref.get(); const items = (s.data()?.items || []).map(it => ({ ...it })); fn(items); await ref.set({ ...s.data(), items }); }
+      finally { btn.disabled = false; }
+    };
+    const it = state.inq.find(x => x.uid === uid && x.id === qid);
+    if (act === "done") await change(items => items.forEach(i => { if (i.id === qid) i.status = i.status === "done" ? "new" : "done"; }));
+    if (act === "memo") openMemo(it, (memo) => change(items => items.forEach(i => { if (i.id === qid) i.memo = memo; })));
+    if (act === "idel") confirmBox("이 문의를 삭제할까요?", () => change(items => items.splice(items.findIndex(i => i.id === qid), 1)));
+    if (act === "tofaq") { setTab("faq"); openEd("faq", null, { cat: it.cat || "apply", q: it.q, a: "", published: true }); }
+  }
+
+  /* ---------- 편집 드로어 ---------- */
+  function field(f, v) {
+    const id = "f_" + f.k, req = f.req ? '<span class="req">*</span>' : "";
+    const hint = f.hint ? `<p class="hint">${esc(f.hint)}</p>` : "";
+    const lab = `<label for="${id}">${esc(f.l)}${req}</label>`;
+    let inp;
+    if (f.t === "select") inp = `<div class="field sel"><select id="${id}" name="${f.k}">${f.o.map(([ov, ol]) => `<option value="${esc(ov)}" ${String(v) === String(ov) ? "selected" : ""}>${esc(ol)}</option>`).join("")}</select></div>`;
+    else if (f.t === "textarea") inp = `<textarea id="${id}" name="${f.k}" rows="${f.rows || 4}" style="min-height:${(f.rows || 4) * 24}px">${esc(v)}</textarea>`;
+    else if (f.t === "lines") inp = `<textarea id="${id}" name="${f.k}" rows="4" placeholder="한 줄에 하나씩">${esc(arr(v).join("\n"))}</textarea>`;
+    else if (f.t === "check") return `<div class="row"><label class="a-check"><input type="checkbox" id="${id}" name="${f.k}" ${v ? "checked" : ""}> ${esc(f.l)}</label></div>`;
+    else if (f.t === "image") {
+      const src = safeImg(v);
+      inp = `<input type="hidden" id="${id}" name="${f.k}" value="${esc(v)}">
+        <div class="a-img"><div class="a-img-prev" id="imgPrev">${src ? `<img src="${esc(src)}" alt="">` : "이미지 없음"}</div>
+        <div class="a-img-pick">
+          <div class="a-img-grid">${IMGS.map(u => `<button type="button" data-img="${u}" class="${u === v ? "on" : ""}"><img src="${u}" alt="" loading="lazy"></button>`).join("")}</div>
+          <label class="btn ghost a-up">내 이미지 올리기<input type="file" id="imgFile" accept="image/*" hidden></label>
+          <button type="button" class="a-link" data-img="">이미지 빼기</button>
+          <p class="hint" id="imgMsg">사이트 기본 이미지를 고르거나 새 이미지를 올릴 수 있어요.</p>
+        </div></div>`;
+    } else inp = `<div class="field"><input id="${id}" name="${f.k}" type="${f.t || "text"}" value="${esc(v)}" placeholder="${esc(f.ph || "")}"></div>`;
+    return `<div class="row ${f.half ? "half" : ""}">${lab}${inp}${hint}</div>`;
+  }
+
+  function openEd(k, x, preset) {
+    const sc = S[k], blank = { status: "draft", published: true, date: new Date().toISOString().slice(0, 10), cat: k === "faq" ? "apply" : "" };
+    const v = x || preset || blank;
+    state.editing = { k, id: x ? x.id : null };
+    $("#edTitle").textContent = (x ? "수정 · " : "새로 만들기 · ") + sc.title;
+    $("#edForm").innerHTML = `<div class="a-grid">${sc.f.map(f => field(f, v[f.k] ?? (f.bool ? "true" : ""))).join("")}</div>`;
+    $("#edMsg").textContent = "";
+    $("#ed").classList.add("open"); $("#ed").setAttribute("aria-hidden", "false"); $("#edDim").classList.add("open");
+    document.body.style.overflow = "hidden";
+    setTimeout(() => $("#edForm input:not([type=hidden]), #edForm select, #edForm textarea")?.focus(), 250);
+  }
+  function closeEd() {
+    $("#ed").classList.remove("open"); $("#ed").setAttribute("aria-hidden", "true"); $("#edDim").classList.remove("open");
+    document.body.style.overflow = ""; state.editing = null;
+  }
+  $("#edClose").addEventListener("click", closeEd); $("#edCancel").addEventListener("click", closeEd); $("#edDim").addEventListener("click", closeEd);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("#cf").classList.contains("open")) $("#cf").classList.remove("open"); else if (state.editing) closeEd(); } });
+  $("#addBtn").addEventListener("click", () => openEd(state.k, null));
+
+  // 이미지 선택 · 업로드
+  $("#edForm").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-img]"); if (!b) return;
+    setImg(b.dataset.img);
+  });
+  function setImg(u) {
+    $("#f_img").value = u;
+    const src = safeImg(u);
+    $("#imgPrev").innerHTML = src ? `<img src="${esc(src)}" alt="">` : "이미지 없음";
+    document.querySelectorAll(".a-img-grid button").forEach(x => x.classList.toggle("on", x.dataset.img === u));
+  }
+  $("#edForm").addEventListener("change", async (e) => {
+    if (e.target.id !== "imgFile") return;
+    const file = e.target.files[0]; if (!file) return;
+    if (!state.assets) { $("#imgMsg").textContent = "이 환경에서는 업로드를 쓸 수 없어요. 기본 이미지를 골라 주세요."; return; }
+    if (file.size > 10 * 1024 * 1024) { $("#imgMsg").textContent = "10MB 이하 이미지만 올릴 수 있어요."; return; }
+    $("#imgMsg").textContent = "올리는 중…";
+    try { const r = await state.assets.upload(file); setImg(r.url); $("#imgMsg").textContent = "업로드 완료"; }
+    catch (err) { $("#imgMsg").textContent = "업로드 실패: " + (err && (err.code || err.message)); }
+  });
+
+  // 저장
+  $("#edForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { k, id } = state.editing, sc = S[k], form = $("#edForm");
+    const body = {};
+    for (const f of sc.f) {
+      const el = form.elements[f.k];
+      let v = f.t === "check" ? el.checked : el.value.trim();
+      if (f.t === "lines") v = arr(v);
+      if (f.bool) v = v === "true";
+      if (f.req && !v) { $("#edMsg").textContent = `‘${f.l}’을(를) 입력해 주세요.`; el.focus(); return; }
+      body[f.k] = v;
+    }
+    const list = state.data[k];
+    body.order = id ? (list.find(x => x.id === id)?.order ?? 0) : Math.max(0, ...list.map(x => x.order || 0)) + 10;
+    body.updatedAt = new Date().toISOString();
+    const old = id ? list.find(x => x.id === id) : null;
+    if (old && old.todo) body.todo = false; // 관리자가 저장하면 '확인 필요' 표시 해제
+    $("#edSave").disabled = true; $("#edMsg").textContent = "저장 중…";
+    try {
+      await state.db.doc(`${k}/${id || newId(sc.prefix)}`).set({ ...(old ? stripId(old) : {}), ...body });
+      closeEd();
+    } catch (err) { $("#edMsg").textContent = "저장하지 못했어요: " + (err && err.code); }
+    finally { $("#edSave").disabled = false; }
+  });
+  const stripId = (o) => { const { id, ...r } = o; return r; };
+
+  /* ---------- 모달 ---------- */
+  let cfFn = null;
+  function confirmBox(text, fn) { $("#cfT").textContent = "확인"; $("#cfP").textContent = text; $("#cfYes").textContent = "삭제"; $("#cfYes").className = "btn primary a-danger"; cfFn = fn; $("#cf").classList.add("open"); }
+  function openMemo(it, fn) {
+    $("#cfT").textContent = "메모";
+    $("#cfP").innerHTML = `<textarea id="memoIn" class="a-memo-in" rows="4" placeholder="처리 내용, 답변 여부 등">${esc(it.memo || "")}</textarea>`;
+    $("#cfYes").textContent = "저장"; $("#cfYes").className = "btn primary";
+    cfFn = () => fn($("#memoIn").value.trim()); $("#cf").classList.add("open");
+  }
+  $("#cfNo").addEventListener("click", () => $("#cf").classList.remove("open"));
+  $("#cfYes").addEventListener("click", async () => {
+    $("#cfYes").disabled = true;
+    try { await cfFn(); $("#cf").classList.remove("open"); }
+    catch (err) { $("#cfP").textContent = "처리하지 못했어요: " + (err && err.code); }
+    finally { $("#cfYes").disabled = false; }
+  });
+
+  setTab("jobs");
+  boot();
+}
+</script>
+</body>
+</html>
