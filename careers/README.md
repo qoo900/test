@@ -18,6 +18,7 @@ python3 -m http.server 8000
 
 ## 내용 수정
 - 채용공고 · 소식 · FAQ : assets/data.js 만 수정
+- 글꼴 : assets/fonts/PretendardVariable.woff2 (SIL OFL, 라이선스 파일 동봉)
 - 색상 · 서체 : assets/style.css 상단 변수 (브랜드 가이드 v1.0: Navy #1B2230, Blue #5E8BFF, Black #111111, Light Gray #D8DDE5, Pretendard)
 - 헤더 · 푸터 : assets/app.js
 

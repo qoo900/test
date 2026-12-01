@@ -1,7 +1,14 @@
 /* 트랜드메카 채용 사이트 (테스트) — 브랜드 가이드 v1.0 컬러/서체 기준 */
-@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css");
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url("fonts/PretendardVariable.woff2") format("woff2-variations");
+}
 
 :root {
+  color-scheme: light;
   --navy: #1B2230;
   --blue: #5E8BFF;
   --blue-soft: #EEF3FF;
@@ -49,7 +56,7 @@ body.hide-todo .todo { display: none; }
 
 /* ---------- 헤더 ---------- */
 .header {
-  position: sticky; top: 0; z-index: 50; height: var(--header-h);
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; height: var(--header-h);
   background: rgba(255,255,255,0.92); backdrop-filter: saturate(180%) blur(12px);
   border-bottom: 1px solid transparent; transition: border-color .2s;
 }
@@ -74,7 +81,7 @@ body.hide-todo .todo { display: none; }
 
 /* ---------- 플로팅 CTA ---------- */
 .float-cta {
-  position: fixed; right: 40px; bottom: 40px; z-index: 40;
+  position: fixed; right: calc(40px + env(safe-area-inset-right, 0px)); bottom: calc(40px + env(safe-area-inset-bottom, 0px)); z-index: 40;
   background: var(--blue); color: #fff; font-weight: 700; font-size: 15px;
   padding: 14px 22px; border-radius: 12px; box-shadow: 0 8px 24px rgba(94,139,255,.35);
   transition: transform .2s, box-shadow .2s;
@@ -392,10 +399,11 @@ section.tight { padding: 80px 0; }
 .footer .info span + span::before { content: "|"; margin: 0 10px; color: #c3c8d1; }
 
 /* ---------- 리빌 애니메이션 ---------- */
-.reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s ease; }
-.reveal.in { opacity: 1; transform: none; }
+/* 내용은 처음부터 보이고, 화면에 들어올 때 살짝 떠오르는 효과만 줍니다 */
+.reveal.in { animation: rise .7s ease both; }
+@keyframes rise { from { opacity: .001; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; transition: none; }
+  .reveal.in { animation: none; }
   .hero .bg { animation: none; transform: none; }
 }
 
