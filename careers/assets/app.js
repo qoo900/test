@@ -16,7 +16,7 @@
   <header class="header" id="header">
     <div class="wrap">
       <a href="index.html" class="logo" aria-label="트랜드메카 채용 홈">
-        <img src="assets/img/logo-white.png" alt="TRENDMECCA" width="757" height="78"><span>CAREERS</span>
+        <img src="assets/img/logo.png" alt="TRENDMECCA" width="757" height="78"><span>CAREERS</span>
       </a>
       <nav class="gnb" aria-label="주 메뉴">
         ${nav.map(([h, t, k]) => `<a href="${h}" class="${k === page ? "active" : ""}">${t}</a>`).join("")}
