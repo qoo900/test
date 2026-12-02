@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>트랜드메카 FAQ</title>
 <meta name="robots" content="noindex">
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta property="og:image" content="thumb.jpg">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="faq">
@@ -46,6 +48,7 @@
         <label for="askQ">질문<span class="req">*</span></label>
         <textarea id="askQ" maxlength="1000" placeholder="궁금한 점을 적어 주세요"></textarea>
       </div>
+      <input type="text" id="askWeb" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <p class="hint" id="askNote" style="margin-bottom:14px">이메일은 답변 안내에만 쓰이며, 관리자만 볼 수 있습니다.</p>
       <button type="submit" class="btn primary" id="askBtn">질문 보내기</button>
       <p id="askMsg" role="status" style="margin-top:14px;font-weight:600"></p>
@@ -59,7 +62,7 @@
 <script src="assets/app.js"></script>
 <script>
 {
-  const { esc, nl2br, watch, isPublic, getDb, getUser, newId } = TMStore;
+  const { esc, nl2br, watch, isPublic } = TMStore;
   const list = document.getElementById("faqList");
   let all = [], cur = "apply";
   function render() {
@@ -78,33 +81,19 @@
   watch("faq", (l) => { all = l; render(); });
   setupTabs("#faqChips", (k) => { cur = k; render(); });
 
-  // 문의 접수: inquiries/<내 id> 문서에 내 질문을 쌓습니다 (관리자만 전체 열람)
+  // 질문 접수 (미리보기: 내 db 문서 / 외부 서버: /api/inquiries)
   const form = document.getElementById("askForm"), msg = document.getElementById("askMsg"), btn = document.getElementById("askBtn");
-  let ready = null;
-  Promise.all([getDb(), getUser()]).then(async ([db, user]) => {
-    const uid = user ? await user.id() : null;
-    if (db && uid) ready = { db, uid };
-    else document.getElementById("askNote").textContent = "질문 접수는 claude.ai 미리보기에서 로그인한 상태일 때 동작합니다. 지금은 메일로 문의해 주세요.";
-  });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const q = document.getElementById("askQ").value.trim(), email = document.getElementById("askEmail").value.trim();
     msg.style.color = "#E5484D";
     if (!q) { msg.textContent = "질문을 입력해 주세요."; return; }
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = "이메일 형식을 확인해 주세요."; return; }
-    if (!ready) { msg.textContent = "지금은 접수할 수 없어요. admin@trendmecca.co.kr 로 보내 주세요."; return; }
     btn.disabled = true; btn.textContent = "보내는 중…";
-    try {
-      const ref = ready.db.doc("inquiries/" + ready.uid);
-      const snap = await ref.get();
-      const items = snap.exists && Array.isArray(snap.data().items) ? snap.data().items.slice() : [];
-      items.push({ id: newId("q"), cat: document.getElementById("askCat").value, q, email, createdAt: new Date().toISOString(), status: "new" });
-      await ref.set({ items: items.slice(-50), updatedAt: new Date().toISOString() });
-      form.reset();
-      msg.style.color = "var(--blue)"; msg.textContent = "질문이 접수되었습니다. 확인 후 안내드릴게요.";
-    } catch (err) {
-      msg.textContent = err && err.code === "invalid_argument" ? "이 계정은 질문을 남길 권한이 없어요. 메일로 문의해 주세요." : "접수 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.";
-    } finally { btn.disabled = false; btn.textContent = "질문 보내기"; }
+    const r = await TMStore.submitInquiry({ cat: document.getElementById("askCat").value, q, email, website: document.getElementById("askWeb").value });
+    btn.disabled = false; btn.textContent = "질문 보내기";
+    if (r === "ok") { form.reset(); msg.style.color = "var(--blue)"; msg.textContent = "질문이 접수되었습니다. 확인 후 안내드릴게요."; }
+    else msg.textContent = r + " admin@trendmecca.co.kr 로 보내 주셔도 됩니다.";
   });
 }
 </script>

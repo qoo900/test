@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>채용 사이트 관리자</title>
 <meta name="robots" content="noindex">
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta property="og:image" content="thumb.jpg">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/admin.css">
@@ -70,9 +72,10 @@
 
 <script src="assets/data.js"></script>
 <script src="assets/store.js"></script>
+<script src="assets/admin-backend.js"></script>
 <script>
 {
-  const { esc, safeImg, arr, defaults, sortItems, getDb, getUser, newId, isPublic } = TMStore;
+  const { esc, safeImg, arr, defaults, sortItems, newId } = TMStore;
   const $ = (s) => document.querySelector(s);
   const DIVS = ["브랜드 사업부", "커머스 사업부", "영업 지원부", "경영 지원부", "전사"];
   const IMGS = ["hero-sky", "building", "team-meeting", "office-team", "office-hall", "commerce-studio", "logistics", "handshake", "teamwork", "channels", "tttm-models", "brand-tttm", "brand-wolf", "brand-minikyomo", "brand-indosole", "brand-sunjellies"].map(n => `assets/img/${n}.jpg`);
@@ -145,57 +148,62 @@
     },
   };
 
-  const state = { k: "jobs", data: { jobs: [], journal: [], news: [], faq: [] }, inq: [], db: null, assets: null, editing: null, seeded: false };
+  const state = { k: "jobs", data: { jobs: [], journal: [], news: [], faq: [] }, inq: [], be: null, editing: null, seeded: false };
 
   /* ---------- 시작: 연결 · 권한 확인 ---------- */
   const gate = (html) => { $("#gate").innerHTML = html; $("#gate").hidden = false; $("#panel").hidden = true; };
   async function boot() {
-    const [db, user] = await Promise.all([getDb(), getUser()]);
-    if (!db) {
+    const be = await TMAdminBackend.pick();
+    if (!be) {
       $("#conn").textContent = "저장소 미연결";
-      gate(`<h2>저장소에 연결되지 않았어요</h2><p>관리자 페이지는 claude.ai 미리보기 링크에서 로그인한 상태로 열어야 저장이 됩니다.</p><p class="a-desc">지금 보이는 사이트 내용은 기본(예시) 데이터입니다.</p>`);
+      gate(`<h2>저장소에 연결되지 않았어요</h2><p>관리자 페이지는 배포된 채용 사이트(서버) 또는 claude.ai 미리보기 링크에서 열어야 저장이 됩니다.</p><p class="a-desc">지금 보이는 사이트 내용은 기본(예시) 데이터입니다.</p>`);
       return;
     }
-    const canEdit = user ? await user.canEdit() : false;
-    if (!canEdit) {
+    state.be = be;
+    const chk = await be.check();
+    if (!chk.ok && chk.reason === "noedit") {
       $("#conn").textContent = "보기 전용";
       gate(`<h2>편집 권한이 필요해요</h2><p>이 페이지의 공유 설정에서 <b>Editor(편집자)</b> 이상 권한을 받은 사람만 관리할 수 있습니다.</p><p class="a-desc">권한은 페이지 소유자가 Share(공유) 메뉴에서 줄 수 있습니다.</p>`);
       return;
     }
-    state.db = db;
-    claude.use("assets").then(a => { state.assets = a; }).catch(() => {});
+    if (!chk.ok && chk.reason === "login") {
+      $("#conn").textContent = "로그인 필요";
+      gate(`<h2>관리자 로그인</h2><p class="a-desc">관리자 비밀번호를 입력해 주세요.</p>
+        <form id="loginForm" class="a-login"><div class="field"><input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호"></div>
+        <button class="btn primary" type="submit" id="loginBtn">로그인</button></form><p id="loginMsg" class="a-desc" role="status"></p>`);
+      $("#pw").focus();
+      $("#loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault(); $("#loginBtn").disabled = true; $("#loginMsg").textContent = "확인 중…";
+        try { await be.login($("#pw").value); start(); }
+        catch (err) { $("#loginMsg").textContent = (err && err.message) || "로그인하지 못했어요."; $("#loginBtn").disabled = false; }
+      });
+      return;
+    }
+    start();
+  }
+
+  function start() {
+    const be = state.be;
     $("#conn").textContent = "연결됨 · 저장 시 바로 반영";
     $("#conn").classList.add("ok");
-    const timer = setTimeout(() => { $("#conn").textContent = "저장소 응답 지연 · 잠시 후 다시 열어 주세요"; $("#conn").classList.remove("ok"); }, 10000);
-
-    db.doc("meta/site").onSnapshot((m) => {
-      clearTimeout(timer);
-      state.seeded = m.exists;
-      if (!m.exists) gate(`<h2>처음 사용하시나요?</h2><p>현재 사이트에 보이는 기본(예시) 내용을 저장소로 옮긴 뒤 관리할 수 있습니다.</p><button class="btn primary" id="seedBtn" type="button">기본 내용 불러오기</button><p id="seedMsg" class="a-desc"></p>`);
+    if (be.logout) { const b = document.createElement("button"); b.type = "button"; b.className = "a-link a-out"; b.textContent = "로그아웃"; b.onclick = () => be.logout(); $(".a-top-r").appendChild(b); }
+    be.subscribe((data, seeded) => {
+      state.seeded = seeded;
+      for (const k of Object.keys(S)) state.data[k] = sortItems(k, data[k] || []);
+      if (!seeded) gate(`<h2>처음 사용하시나요?</h2><p>현재 사이트에 보이는 기본(예시) 내용을 저장소로 옮긴 뒤 관리할 수 있습니다.</p><button class="btn primary" id="seedBtn" type="button">기본 내용 불러오기</button><p id="seedMsg" class="a-desc"></p>`);
       else { $("#gate").hidden = true; $("#panel").hidden = false; }
-    }, () => clearTimeout(timer));
-
-    for (const k of Object.keys(S)) {
-      db.collection(k).onSnapshot((snap) => {
-        state.data[k] = sortItems(k, snap.docs.map(d => ({ ...d.data(), id: d.id })));
-        counts(); if (state.k === k) render();
-      }, (e) => console.warn(k, e && e.code));
-    }
-    db.collection("inquiries").onSnapshot((snap) => {
-      state.inq = snap.docs.flatMap(d => (Array.isArray(d.data().items) ? d.data().items : []).map(it => ({ ...it, uid: d.id })))
-        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      counts(); render();
+    }, (list) => {
+      state.inq = list.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       counts(); if (state.k === "inquiries") render();
-    }, (e) => console.warn("inquiries", e && e.code));
+    }, () => { $("#conn").textContent = "저장소 응답 지연 · 잠시 후 다시 열어 주세요"; $("#conn").classList.remove("ok"); });
   }
 
   document.addEventListener("click", async (e) => {
     if (e.target.id !== "seedBtn") return;
     e.target.disabled = true; $("#seedMsg").textContent = "불러오는 중…";
-    try {
-      const d = defaults();
-      for (const k of Object.keys(S)) for (const x of d[k]) { const { id, ...body } = x; await state.db.doc(`${k}/${id}`).set({ ...body, updatedAt: new Date().toISOString() }); }
-      await state.db.doc("meta/site").set({ seededAt: new Date().toISOString() });
-    } catch (err) { $("#seedMsg").textContent = "불러오지 못했어요: " + (err && err.code); e.target.disabled = false; }
+    try { await state.be.seed(defaults()); }
+    catch (err) { $("#seedMsg").textContent = "불러오지 못했어요: " + (err && (err.message || err.code)); e.target.disabled = false; }
   });
 
   function counts() {
@@ -253,7 +261,7 @@
     const items = state.inq.filter(x => (!fs || (x.status === "done" ? "done" : "new") === fs) && (!q || String(x.q).toLowerCase().includes(q)));
     if (!items.length) { $("#list").innerHTML = `<div class="a-empty"><p>${state.inq.length ? "조건에 맞는 문의가 없어요." : "아직 들어온 문의가 없어요."}</p></div>`; return; }
     $("#list").innerHTML = items.map(x => `
-      <div class="a-row a-inq" data-uid="${esc(x.uid)}" data-qid="${esc(x.id)}">
+      <div class="a-row a-inq" data-key="${esc(x.key)}">
         <div class="a-main-col">
           <p class="a-t"><span class="a-chip ${x.status === "done" ? "s-closed" : "s-new"}">${x.status === "done" ? "처리 완료" : "새 문의"}</span>${esc(CATL[x.cat] || "문의")}</p>
           <p class="a-q">${esc(x.q)}</p>
@@ -273,30 +281,27 @@
   $("#list").addEventListener("click", async (e) => {
     const b = e.target.closest("button[data-act]"); if (!b) return;
     const act = b.dataset.act, row = b.closest(".a-row");
-    if (row.dataset.uid) return inqAct(act, row.dataset.uid, row.dataset.qid, b);
+    if (row.dataset.key) return inqAct(act, row.dataset.key, b);
     const k = state.k, id = row.dataset.id, list = state.data[k], x = list.find(i => i.id === id);
     if (act === "edit") openEd(k, x);
-    if (act === "del") confirmBox(`‘${x.title || x.q}’을(를) 삭제할까요?`, async () => { await state.db.doc(`${k}/${id}`).delete(); });
+    if (act === "del") confirmBox(`‘${x.title || x.q}’을(를) 삭제할까요?`, () => state.be.remove(k, id));
     if (act === "up" || act === "down") {
       const i = list.indexOf(x), j = act === "up" ? i - 1 : i + 1, y = list[j]; if (!y) return;
       b.disabled = true;
       const ox = x.order ?? i * 10, oy = y.order ?? j * 10;
-      await state.db.doc(`${k}/${x.id}`).update({ order: oy === ox ? oy + (act === "up" ? -1 : 1) : oy });
-      await state.db.doc(`${k}/${y.id}`).update({ order: ox });
+      try {
+        await state.be.patch(k, x.id, { order: oy === ox ? oy + (act === "up" ? -1 : 1) : oy });
+        await state.be.patch(k, y.id, { order: ox });
+      } finally { b.disabled = false; }
     }
   });
 
-  async function inqAct(act, uid, qid, btn) {
-    const ref = state.db.doc("inquiries/" + uid);
-    const change = async (fn) => {
-      btn.disabled = true;
-      try { const s = await ref.get(); const items = (s.data()?.items || []).map(it => ({ ...it })); fn(items); await ref.set({ ...s.data(), items }); }
-      finally { btn.disabled = false; }
-    };
-    const it = state.inq.find(x => x.uid === uid && x.id === qid);
-    if (act === "done") await change(items => items.forEach(i => { if (i.id === qid) i.status = i.status === "done" ? "new" : "done"; }));
-    if (act === "memo") openMemo(it, (memo) => change(items => items.forEach(i => { if (i.id === qid) i.memo = memo; })));
-    if (act === "idel") confirmBox("이 문의를 삭제할까요?", () => change(items => items.splice(items.findIndex(i => i.id === qid), 1)));
+  async function inqAct(act, key, btn) {
+    const it = state.inq.find(x => x.key === key); if (!it) return;
+    const run = async (fn) => { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } };
+    if (act === "done") await run(() => state.be.inqUpdate(it, { status: it.status === "done" ? "new" : "done" }));
+    if (act === "memo") openMemo(it, (memo) => state.be.inqUpdate(it, { memo }));
+    if (act === "idel") confirmBox("이 문의를 삭제할까요?", () => state.be.inqDelete(it));
     if (act === "tofaq") { setTab("faq"); openEd("faq", null, { cat: it.cat || "apply", q: it.q, a: "", published: true }); }
   }
 
@@ -316,7 +321,7 @@
         <div class="a-img"><div class="a-img-prev" id="imgPrev">${src ? `<img src="${esc(src)}" alt="">` : "이미지 없음"}</div>
         <div class="a-img-pick">
           <div class="a-img-grid">${IMGS.map(u => `<button type="button" data-img="${u}" class="${u === v ? "on" : ""}"><img src="${u}" alt="" loading="lazy"></button>`).join("")}</div>
-          <label class="btn ghost a-up">내 이미지 올리기<input type="file" id="imgFile" accept="image/*" hidden></label>
+          ${state.be && state.be.canUpload ? `<label class="btn ghost a-up">내 이미지 올리기<input type="file" id="imgFile" accept="image/*" hidden></label>` : `<div class="field a-url"><input type="url" id="imgUrl" placeholder="또는 이미지 주소(https://…) 붙여넣기"></div>`}
           <button type="button" class="a-link" data-img="">이미지 빼기</button>
           <p class="hint" id="imgMsg">사이트 기본 이미지를 고르거나 새 이미지를 올릴 수 있어요.</p>
         </div></div>`;
@@ -354,13 +359,20 @@
     $("#imgPrev").innerHTML = src ? `<img src="${esc(src)}" alt="">` : "이미지 없음";
     document.querySelectorAll(".a-img-grid button").forEach(x => x.classList.toggle("on", x.dataset.img === u));
   }
+  $("#edForm").addEventListener("input", (e) => {
+    if (e.target.id !== "imgUrl") return;
+    const u = e.target.value.trim();
+    if (!u) return;
+    if (!/^https:\/\//.test(u)) { $("#imgMsg").textContent = "https:// 로 시작하는 주소만 쓸 수 있어요."; return; }
+    setImg(u); $("#imgMsg").textContent = "주소 이미지를 사용합니다.";
+  });
   $("#edForm").addEventListener("change", async (e) => {
     if (e.target.id !== "imgFile") return;
     const file = e.target.files[0]; if (!file) return;
-    if (!state.assets) { $("#imgMsg").textContent = "이 환경에서는 업로드를 쓸 수 없어요. 기본 이미지를 골라 주세요."; return; }
+    if (!state.be.canUpload) return;
     if (file.size > 10 * 1024 * 1024) { $("#imgMsg").textContent = "10MB 이하 이미지만 올릴 수 있어요."; return; }
     $("#imgMsg").textContent = "올리는 중…";
-    try { const r = await state.assets.upload(file); setImg(r.url); $("#imgMsg").textContent = "업로드 완료"; }
+    try { setImg(await state.be.upload(file)); $("#imgMsg").textContent = "업로드 완료"; }
     catch (err) { $("#imgMsg").textContent = "업로드 실패: " + (err && (err.code || err.message)); }
   });
 
@@ -384,9 +396,9 @@
     if (old && old.todo) body.todo = false; // 관리자가 저장하면 '확인 필요' 표시 해제
     $("#edSave").disabled = true; $("#edMsg").textContent = "저장 중…";
     try {
-      await state.db.doc(`${k}/${id || newId(sc.prefix)}`).set({ ...(old ? stripId(old) : {}), ...body });
+      await state.be.save(k, id || newId(sc.prefix), { ...(old ? stripId(old) : {}), ...body });
       closeEd();
-    } catch (err) { $("#edMsg").textContent = "저장하지 못했어요: " + (err && err.code); }
+    } catch (err) { $("#edMsg").textContent = "저장하지 못했어요: " + (err && (err.message || err.code)); }
     finally { $("#edSave").disabled = false; }
   });
   const stripId = (o) => { const { id, ...r } = o; return r; };
@@ -404,7 +416,7 @@
   $("#cfYes").addEventListener("click", async () => {
     $("#cfYes").disabled = true;
     try { await cfFn(); $("#cf").classList.remove("open"); }
-    catch (err) { $("#cfP").textContent = "처리하지 못했어요: " + (err && err.code); }
+    catch (err) { $("#cfP").textContent = "처리하지 못했어요: " + (err && (err.message || err.code)); }
     finally { $("#cfYes").disabled = false; }
   });
 
