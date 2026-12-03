@@ -599,3 +599,45 @@ a.news-card { display: block; }
 .cl-ask { margin: 0 0 10px; font-size: 14px; color: var(--text-sub); }
 .form textarea.cl-long { height: 480px; min-height: 480px; overflow-y: auto; resize: vertical; line-height: 1.8; font-size: 15.5px; padding: 18px 20px; }
 @media (max-width: 720px) { .form textarea.cl-long { height: 60vh; min-height: 360px; } }
+
+/* 복지 제도 태그 · 출처 */
+.perk-tags { margin-top: 48px; }
+.perk-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+.perk-tags ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.perk-tags li { font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--black); }
+.perk-tags li.hl { background: var(--black); border-color: var(--black); color: #fff; }
+.src-note { margin-top: 18px; font-size: 13px; color: var(--text-mute); }
+.benefits .todo { margin-left: 4px; }
+#welfare .benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 56px; }
+@media (max-width: 720px) { #welfare .benefits { grid-template-columns: 1fr; } }
+
+/* 일하는 방식 (문화) */
+.ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+.way { border-top: 2px solid var(--black); padding-top: 20px; }
+.way .no { font-size: 14px; font-weight: 700; color: var(--text-mute); }
+.way h3 { font-size: 20px; font-weight: 700; margin-top: 8px; line-height: 1.4; }
+.way p { font-size: 15px; color: var(--text-sub); margin-top: 8px; }
+/* 근무 조건 표 · 3단계 절차 */
+.steps.steps-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cond { margin-top: 40px; border-top: 1px solid var(--black); background: #fff; }
+.cond > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.cond dt { padding: 16px 20px; font-weight: 700; font-size: 15px; background: var(--gray-bg); }
+.cond dd { padding: 16px 20px; font-size: 15px; }
+@media (max-width: 960px) { .ways { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .ways { grid-template-columns: 1fr; gap: 24px; }
+  .steps.steps-3 { grid-template-columns: 1fr; }
+  .cond > div { grid-template-columns: 1fr; }
+  .cond dt { padding: 12px 16px 4px; background: none; color: var(--text-sub); font-size: 13px; }
+  .cond dd { padding: 0 16px 14px; }
+}
+#teams .team { background: #fff; }
+
+/* 소식 글 본문: 소제목 · 목록 · 사진 */
+.post-body h3 { font-size: 20px; font-weight: 700; margin: 44px 0 12px; letter-spacing: -0.02em; }
+.post-body ul { margin: 12px 0; padding-left: 0; }
+.post-body li { position: relative; padding-left: 16px; margin: 6px 0; }
+.post-body li::before { content: ""; position: absolute; left: 2px; top: .8em; width: 5px; height: 5px; border-radius: 50%; background: var(--black); }
+.post-body figure { margin: 28px 0; }
+.post-body figure img { width: 100%; border-radius: var(--radius); }
+.post-body figcaption { font-size: 13px; color: var(--text-mute); margin-top: 8px; text-align: center; }

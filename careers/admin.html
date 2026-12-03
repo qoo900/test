@@ -114,7 +114,7 @@
         { k: "date", l: "날짜 / 시기", half: 1, ph: "2026 또는 2026-06" },
         { k: "cat", l: "분류", half: 1, ph: "브랜드, 성과, 글로벌 …" },
         { k: "desc", l: "요약", t: "textarea", rows: 3 },
-        { k: "body", l: "본문", t: "textarea", rows: 10, hint: "빈 줄로 문단을 나눕니다. 비우면 요약이 본문으로 보입니다." },
+        { k: "body", l: "본문", t: "textarea", rows: 12, tools: 1, hint: "빈 줄로 문단을 나눠요. 비우면 요약이 본문으로 보여요." },
         { k: "img", l: "대표 이미지", t: "image" },
         { k: "published", l: "공개 여부", t: "select", o: PUB, bool: 1 },
       ],
@@ -127,9 +127,9 @@
       f: [
         { k: "title", l: "제목", req: 1 },
         { k: "date", l: "게시일", t: "date", half: 1 },
-        { k: "cat", l: "분류", t: "select", o: ["브랜드 계약", "신제품", "팝업", "판매 채널", "해외 사업", "기타"].map(d => [d, d]), half: 1 },
+        { k: "cat", l: "분류", t: "select", o: ["브랜드 계약", "신제품", "팝업", "판매 채널", "해외 사업", "컬처", "기타"].map(d => [d, d]), half: 1, hint: "‘컬처’는 소식 페이지의 컬처 탭에 보여요 (복지·제도·구성원 이야기)" },
         { k: "desc", l: "요약 (목록에 보이는 글)", t: "textarea", rows: 3 },
-        { k: "body", l: "본문", t: "textarea", rows: 14, hint: "빈 줄로 문단을 나눕니다." },
+        { k: "body", l: "본문", t: "textarea", rows: 16, tools: 1, hint: "빈 줄로 문단을 나눠요. 아래 버튼으로 소제목·목록·사진을 넣을 수 있어요." },
         { k: "img", l: "대표 이미지", t: "image" },
         { k: "published", l: "공개 여부", t: "select", o: PUB, bool: 1 },
       ],
@@ -312,7 +312,13 @@
     const lab = `<label for="${id}">${esc(f.l)}${req}</label>`;
     let inp;
     if (f.t === "select") inp = `<div class="field sel"><select id="${id}" name="${f.k}">${f.o.map(([ov, ol]) => `<option value="${esc(ov)}" ${String(v) === String(ov) ? "selected" : ""}>${esc(ol)}</option>`).join("")}</select></div>`;
-    else if (f.t === "textarea") inp = `<textarea id="${id}" name="${f.k}" rows="${f.rows || 4}" style="min-height:${(f.rows || 4) * 24}px">${esc(v)}</textarea>`;
+    else if (f.t === "textarea") inp = `<textarea id="${id}" name="${f.k}" rows="${f.rows || 4}" style="min-height:${(f.rows || 4) * 24}px">${esc(v)}</textarea>` + (f.tools ? `
+        <div class="a-btools" data-for="${id}">
+          <button type="button" data-ins="h">+ 소제목</button>
+          <button type="button" data-ins="li">+ 목록</button>
+          <div class="field sel"><select aria-label="본문에 넣을 사진" class="a-bimg">${IMGS.map(u => `<option value="${u}">${u.replace("assets/img/", "").replace(".jpg", "")}</option>`).join("")}</select></div>
+          <button type="button" data-ins="img">+ 사진 넣기</button>
+        </div>` : "");
     else if (f.t === "lines") inp = `<textarea id="${id}" name="${f.k}" rows="4" placeholder="한 줄에 하나씩">${esc(arr(v).join("\n"))}</textarea>`;
     else if (f.t === "check") return `<div class="row"><label class="a-check"><input type="checkbox" id="${id}" name="${f.k}" ${v ? "checked" : ""}> ${esc(f.l)}</label></div>`;
     else if (f.t === "image") {
@@ -347,6 +353,21 @@
   $("#edClose").addEventListener("click", closeEd); $("#edCancel").addEventListener("click", closeEd); $("#edDim").addEventListener("click", closeEd);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("#cf").classList.contains("open")) $("#cf").classList.remove("open"); else if (state.editing) closeEd(); } });
   $("#addBtn").addEventListener("click", () => openEd(state.k, null));
+
+  // 본문 도구: 커서 위치에 소제목 · 목록 · 사진 넣기
+  $("#edForm").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ins]"); if (!b) return;
+    const box = b.closest(".a-btools"), ta = document.getElementById(box.dataset.for);
+    const t = b.dataset.ins, ph = { h: "소제목", li: "항목", img: "사진 설명" }[t];
+    const snip = { h: "## " + ph, li: "- " + ph, img: `![${ph}](${box.querySelector(".a-bimg").value})` }[t];
+    const st = ta.selectionStart ?? ta.value.length, en = ta.selectionEnd ?? st;
+    const before = ta.value.slice(0, st).replace(/\s+$/, ""), after = ta.value.slice(en).replace(/^\s+/, "");
+    // 목록은 바로 위 줄이 목록이면 줄바꿈 한 번, 나머지는 문단 사이 빈 줄
+    const sep = !before ? "" : (t === "li" && /(^|\n)- [^\n]*$/.test(before) ? "\n" : "\n\n");
+    ta.value = before + sep + snip + (after ? "\n\n" + after : "\n");
+    const start = (before + sep).length + snip.indexOf(ph);
+    ta.focus(); ta.setSelectionRange(start, start + ph.length); // 예시 글자를 선택 → 바로 덮어쓰기
+  });
 
   // 이미지 선택 · 업로드
   $("#edForm").addEventListener("click", (e) => {

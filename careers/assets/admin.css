@@ -100,3 +100,9 @@ body.admin { background: var(--gray-bg); }
 .a-out { background: none; border: 0; color: #c9d2e3 !important; font-size: 13.5px; cursor: pointer; }
 .a-url { margin-top: 10px; }
 .a-url input { height: 40px; font-size: 14px; }
+.a-btools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.a-btools button { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 13.5px; font-weight: 600; }
+.a-btools button:hover { border-color: var(--black); }
+.a-btools .field { width: 200px; }
+.a-btools select { height: 36px !important; font-size: 13.5px !important; padding: 0 30px 0 10px !important; }
+.a-btools .field.sel::after { top: 13px; right: 12px; width: 6px; height: 6px; }

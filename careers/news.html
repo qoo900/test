@@ -25,6 +25,7 @@
     <div class="tabs" id="newsTabs">
       <button data-tab="journal" class="on">트랜드메카 일지</button>
       <button data-tab="news">새소식</button>
+      <button data-tab="culture">컬처</button>
     </div>
     <p class="desc" id="newsDesc" style="margin:-24px 0 40px;font-size:15px"></p>
     <div class="news-grid" id="newsGrid"></div>
@@ -50,16 +51,40 @@
 {
   const { esc, nl2br, safeImg, watch, isPublic } = TMStore;
   const DESC = {
-    journal: "주요 성과와 우리가 만들어 온 변화, 새로운 브랜드와 서비스를 소개합니다.",
-    news: "브랜드 계약 · 신제품 · 팝업 · 판매 채널 · 해외 사업 소식을 전합니다.",
+    journal: "주요 성과와 우리가 만들어 온 변화, 새로운 브랜드와 서비스를 소개해요.",
+    news: "브랜드 계약 · 신제품 · 팝업 · 판매 채널 · 해외 사업 소식을 전해요.",
+    culture: "복지, 제도, 구성원 이야기처럼 트랜드메카에서 일하는 모습을 소개해요.",
   };
   const data = { journal: [], news: [] };
+  const isCulture = (x) => x.cat === "컬처";
+  const listOf = (k) => k === "journal" ? data.journal : k === "culture" ? data.news.filter(isCulture) : data.news.filter((x) => !isCulture(x));
+  // 본문: 빈 줄로 문단, "## 소제목", "- 목록", "![설명](이미지 주소)"
+  function renderBody(text) {
+    return String(text || "").split(/\n{2,}/).map((blk) => {
+      const lines = blk.split("\n").filter((l) => l.trim());
+      if (!lines.length) return "";
+      if (lines.length === 1 && /^##\s+/.test(lines[0])) return `<h3>${esc(lines[0].replace(/^##\s+/, ""))}</h3>`;
+      const out = []; let ul = [];
+      const flush = () => { if (ul.length) { out.push(`<ul>${ul.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>`); ul = []; } };
+      let para = [];
+      const flushP = () => { if (para.length) { out.push(`<p>${para.map(esc).join("<br>")}</p>`); para = []; } };
+      for (const l of lines) {
+        const img = l.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+        if (/^##\s+/.test(l)) { flushP(); flush(); out.push(`<h3>${esc(l.replace(/^##\s+/, ""))}</h3>`); }
+        else if (img) { flushP(); flush(); const u = safeImg(img[2]); if (u) out.push(`<figure><img src="${esc(u)}" alt="${esc(img[1])}" loading="lazy">${img[1] ? `<figcaption>${esc(img[1])}</figcaption>` : ""}</figure>`); }
+        else if (/^[-·]\s+/.test(l)) { flushP(); ul.push(l.replace(/^[-·]\s+/, "")); }
+        else { flush(); para.push(l); }
+      }
+      flushP(); flush();
+      return out.join("");
+    }).join("");
+  }
   let cur = "journal";
 
   function renderList() {
     document.getElementById("newsDesc").textContent = DESC[cur];
     const grid = document.getElementById("newsGrid");
-    const list = data[cur].filter(isPublic[cur]);
+    const list = listOf(cur).filter(isPublic.news);
     grid.innerHTML = list.length ? list.map(n => {
       const img = safeImg(n.img);
       return `<a class="news-card reveal in" href="#post-${esc(n.id)}">
@@ -79,17 +104,19 @@
     document.getElementById("postView").hidden = !post;
     if (!post) return;
     const isNews = data.news.includes(post);
-    if (isNews !== (cur === "news")) {
-      cur = isNews ? "news" : "journal";
+    const want = isNews ? (isCulture(post) ? "culture" : "news") : "journal";
+    if (want !== cur) {
+      cur = want;
       document.querySelectorAll("#newsTabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === cur));
       renderList();
     }
-    document.getElementById("postCat").textContent = (isNews ? "새소식 · " : "트랜드메카 일지 · ") + (post.cat || "");
+    document.getElementById("postCat").textContent = (isNews ? (isCulture(post) ? "컬처" : "새소식 · " + (post.cat || "")) : "트랜드메카 일지 · " + (post.cat || ""));
     document.getElementById("postTitle").textContent = post.title || "";
     document.getElementById("postDate").textContent = post.date || "";
     const img = safeImg(post.img);
     document.getElementById("postImg").innerHTML = img ? `<img src="${esc(img)}" alt="">` : "";
-    document.getElementById("postBody").innerHTML = (post.body || post.desc || "").split(/\n{2,}/).map(p => `<p>${nl2br(p)}</p>`).join("");
+    document.getElementById("postBody").innerHTML = renderBody(post.body || post.desc || "");
+    if (post.todo) document.getElementById("postCat").insertAdjacentHTML("beforeend", ' <span class="todo">확인 필요</span>');
     document.title = (post.title || "소식") + " | 트랜드메카";
     window.scrollTo(0, 0);
   }
