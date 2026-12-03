@@ -76,13 +76,45 @@
         <button type="button" class="add-btn" data-add="cert">+ 자격증 추가</button>
       </fieldset>
 
-      <!-- 6. 자기소개서 -->
+      <!-- 6. 자기소개서 (문항은 확정 전 예시: 인재상 초안 기준) -->
       <fieldset>
-        <legend>자기소개서</legend>
-        <div class="row">
-          <label for="intro">지원 동기와 본인을 자유롭게 소개해 주세요<span class="req">*</span></label>
-          <textarea id="intro" name="intro" required maxlength="3000" style="min-height:240px"></textarea>
-          <p class="hint" style="text-align:right"><span id="introCount">0</span> / 3,000자</p>
+        <legend>자기소개서 <span class="todo">확인 필요 · 문항 확정 전 예시</span></legend>
+        <p class="hint" style="margin:-12px 0 20px">문항별 글자 수 안에서 작성해 주세요. 공백 포함 기준이에요.</p>
+        <div class="row cl-q">
+          <label for="cl_motive"><span class="cl-no">01</span> 지원 동기<span class="req">*</span></label>
+          <p class="hint cl-ask">트랜드메카와 지원하신 직무를 선택한 이유를 적어 주세요.</p>
+          <textarea id="cl_motive" name="cl_motive" required maxlength="700" data-count rows="6"></textarea>
+          <p class="hint" style="text-align:right"><span class="cnt">0</span> / 700자</p>
+        </div>
+        <div class="row cl-q">
+          <label for="cl_skill"><span class="cl-no">02</span> 직무 역량과 경험<span class="req">*</span></label>
+          <p class="hint cl-ask">지원 직무와 관련해 쌓아 온 경험과 역량을 구체적인 사례로 적어 주세요. (경력자는 주요 성과 중심)</p>
+          <textarea id="cl_skill" name="cl_skill" required maxlength="1000" data-count rows="6"></textarea>
+          <p class="hint" style="text-align:right"><span class="cnt">0</span> / 1,000자</p>
+        </div>
+        <div class="row cl-q">
+          <label for="cl_action"><span class="cl-no">03</span> 실행력<span class="req">*</span></label>
+          <p class="hint cl-ask">필요한 일을 스스로 찾아 끝까지 추진했던 경험과 그 결과를 적어 주세요.</p>
+          <textarea id="cl_action" name="cl_action" required maxlength="700" data-count rows="6"></textarea>
+          <p class="hint" style="text-align:right"><span class="cnt">0</span> / 700자</p>
+        </div>
+        <div class="row cl-q">
+          <label for="cl_team"><span class="cl-no">04</span> 협업<span class="req">*</span></label>
+          <p class="hint cl-ask">다른 사람이나 부서와 함께 문제를 해결했던 경험과, 그 안에서 맡은 역할을 적어 주세요.</p>
+          <textarea id="cl_team" name="cl_team" required maxlength="700" data-count rows="6"></textarea>
+          <p class="hint" style="text-align:right"><span class="cnt">0</span> / 700자</p>
+        </div>
+        <div class="row cl-q">
+          <label for="cl_growth"><span class="cl-no">05</span> 학습과 성장<span class="req">*</span></label>
+          <p class="hint cl-ask">새로운 분야를 빠르게 익혔던 경험과, 트랜드메카에서 어떻게 성장하고 싶은지 적어 주세요.</p>
+          <textarea id="cl_growth" name="cl_growth" required maxlength="700" data-count rows="6"></textarea>
+          <p class="hint" style="text-align:right"><span class="cnt">0</span> / 700자</p>
+        </div>
+        <div class="row cl-q">
+          <label for="cl_free"><span class="cl-no">06</span> 자유 기재 <span style="color:var(--text-mute);font-weight:500">(선택)</span></label>
+          <p class="hint cl-ask">위 문항에서 다 담지 못했거나 더 알리고 싶은 내용이 있다면 자유롭게 적어 주세요.</p>
+          <textarea id="cl_free" name="cl_free" maxlength="1000" data-count rows="6"></textarea>
+          <p class="hint" style="text-align:right"><span class="cnt">0</span> / 1,000자</p>
         </div>
       </fieldset>
 
@@ -198,7 +230,11 @@
   $("#files").addEventListener("change", (e) => {
     $("#fileList").innerHTML = [...e.target.files].map(f => `<li>📎 ${f.name} (${(f.size / 1024 / 1024).toFixed(1)}MB)</li>`).join("");
   });
-  $("#intro").addEventListener("input", (e) => ($("#introCount").textContent = e.target.value.length.toLocaleString()));
+  // 자기소개서 문항별 글자 수
+  document.querySelectorAll("textarea[data-count]").forEach((t) => {
+    const out = t.parentElement.querySelector(".cnt");
+    t.addEventListener("input", () => (out.textContent = t.value.length.toLocaleString()));
+  });
 
   // 검증 (전송 없음)
   const rules = {
